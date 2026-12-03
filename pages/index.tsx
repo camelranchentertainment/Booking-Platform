@@ -18,6 +18,7 @@ const BORDER = 'rgba(224,120,32,0.13)';
 const NAV_LINKS: { label: string; href: string }[] = [
   { label: 'AI Agent', href: '#ai-agent' },
   { label: 'Features', href: '#features' },
+  { label: 'Demo',     href: '/demo' },
   { label: 'Pricing',  href: '#pricing' },
   { label: 'For Agents', href: '/booking-agents' },
   { label: 'Contact',  href: '#contact' },
@@ -237,7 +238,8 @@ function Hero() {
               >
                 Get Started Free
               </Link>
-              <Link href="/login" style={{
+              {/* Sign-in stays in the nav; the hero's second door is the no-sign-up demo. */}
+              <Link href="/demo" style={{
                 padding: '0.75rem 2rem', color: CREAM,
                 letterSpacing: '0.22em', fontSize: '0.72rem',
                 textTransform: 'uppercase', textDecoration: 'none',
@@ -246,7 +248,7 @@ function Hero() {
                 onMouseEnter={e => { e.currentTarget.style.borderColor = GOLD; e.currentTarget.style.color = GOLD; }}
                 onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(239,224,189,0.22)'; e.currentTarget.style.color = CREAM; }}
               >
-                Sign In
+                Try the Demo Band
               </Link>
             </div>
           </div>
