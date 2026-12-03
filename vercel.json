@@ -4,6 +4,10 @@
   "framework": "nextjs",
   "crons": [
     {
+      "path": "/api/cron/demo-refresh",
+      "schedule": "7 0 * * *"
+    },
+    {
       "path": "/api/cron/tour-status",
       "schedule": "0 8 * * *"
     },
