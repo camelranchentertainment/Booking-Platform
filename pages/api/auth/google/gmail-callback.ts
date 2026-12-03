@@ -2,6 +2,7 @@ import { NextApiRequest, NextApiResponse } from 'next';
 import { getServiceClient } from '../../../../lib/supabase';
 import { BOOKER_STATE_PREFIX } from '../../../../lib/server/bookerGmail';
 import { handleBookerGmailCallback } from '../../../../lib/server/bookerGmailCallback';
+import { isDemoUser } from '../../../../lib/server/demoUser';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -46,6 +47,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       profile.act_id !== actId ||
       !['band_admin', 'superadmin'].includes(profile.role)
     ) {
+      return res.redirect('/settings?gmail_error=forbidden');
+    }
+
+    // The read-only demo band must never hold a visitor's Gmail tokens. The
+    // state is untrusted, so this is checked here, not only at /connect.
+    if (await isDemoUser(service, userId)) {
       return res.redirect('/settings?gmail_error=forbidden');
     }
 

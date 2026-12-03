@@ -89,13 +89,38 @@ export function isDemoAuthorization(authorization: string | null | undefined): b
 }
 
 /**
- * API-layer rule (used by proxy.ts): refuse a request when it can change data
- * and comes from a demo session.
- * @param method request method
- * @param authorization Authorization header value
+ * GET routes a demo session must not reach even though they only read: they
+ * start an OAuth connection whose callback would store a visitor's Google
+ * tokens on the shared demo band. (The callbacks refuse demo users too; see
+ * lib/server/demoUser.ts.) These routes accept the token as ?token=, so that
+ * is checked as well as the Authorization header.
  */
-export function isDemoWriteRequest(method: string | undefined | null, authorization: string | null | undefined): boolean {
-  return isMutatingMethod(method) && isDemoAuthorization(authorization);
+export const DEMO_BLOCKED_READ_PATHS: ReadonlySet<string> = new Set([
+  '/api/auth/google',
+  '/api/auth/google/connect',
+]);
+
+/** Request facts the API-layer rule needs. */
+export interface DemoApiRequestFacts {
+  method: string | undefined | null;
+  pathname: string;
+  authorization: string | null | undefined;
+  /** The `token` query parameter, which a few GET routes accept instead of the header. */
+  queryToken?: string | null;
+}
+
+/**
+ * API-layer rule (used by proxy.ts): refuse a demo session's request when it
+ * can change data, or when it starts an OAuth connection.
+ * @param facts method, path, Authorization header and ?token=
+ */
+export function isDemoBlockedApiRequest(facts: DemoApiRequestFacts): boolean {
+  const pathname = facts.pathname.length > 1 ? facts.pathname.replace(/\/+$/, '') : facts.pathname;
+  const demo =
+    isDemoAuthorization(facts.authorization) ||
+    (facts.queryToken ? isDemoClaims(decodeJwtPayloadUnverified(facts.queryToken)) : false);
+  if (!demo) return false;
+  return isMutatingMethod(facts.method) || DEMO_BLOCKED_READ_PATHS.has(pathname);
 }
 
 /** JSON body for an API refusal. `error` stays a string because pages display it as-is. */

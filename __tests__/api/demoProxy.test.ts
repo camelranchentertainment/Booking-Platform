@@ -38,6 +38,14 @@ describe('proxy demo write guard', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it('refuses a demo session starting a Google connection, token in header or ?token=', async () => {
+    const t = DEMO.replace('Bearer ', '');
+    expect((await proxy(req(`/api/auth/google/connect?actId=x&token=${t}`, 'GET'))).status).toBe(403);
+    expect((await proxy(req('/api/auth/google', 'GET', DEMO))).status).toBe(403);
+    const n = NORMAL.replace('Bearer ', '');
+    expect((await proxy(req(`/api/auth/google/connect?actId=x&token=${n}`, 'GET'))).headers.get('x-middleware-next')).toBe('1');
+  });
+
   it('lets demo reads through', async () => {
     const res = await proxy(req('/api/analytics?year=2026', 'GET', DEMO));
     expect(res.headers.get('x-middleware-next')).toBe('1');

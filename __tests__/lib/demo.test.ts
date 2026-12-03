@@ -6,7 +6,7 @@ import {
   demoApiErrorBody,
   isDemoAuthorization,
   isDemoClaims,
-  isDemoWriteRequest,
+  isDemoBlockedApiRequest,
   isGuardedSupabasePath,
   isMutatingMethod,
 } from '../../lib/demo';
@@ -55,7 +55,7 @@ describe('isDemoClaims', () => {
   });
 });
 
-describe('isDemoAuthorization / isDemoWriteRequest', () => {
+describe('isDemoAuthorization / isDemoBlockedApiRequest', () => {
   it('recognises a demo bearer token, any case of "Bearer"', () => {
     expect(isDemoAuthorization(`Bearer ${DEMO}`)).toBe(true);
     expect(isDemoAuthorization(`bearer ${DEMO}`)).toBe(true);
@@ -63,11 +63,19 @@ describe('isDemoAuthorization / isDemoWriteRequest', () => {
     expect(isDemoAuthorization(DEMO)).toBe(false);
     expect(isDemoAuthorization(undefined)).toBe(false);
   });
-  it('refuses only mutating requests from demo sessions', () => {
-    expect(isDemoWriteRequest('POST', `Bearer ${DEMO}`)).toBe(true);
-    expect(isDemoWriteRequest('GET', `Bearer ${DEMO}`)).toBe(false);
-    expect(isDemoWriteRequest('POST', `Bearer ${NORMAL}`)).toBe(false);
-    expect(isDemoWriteRequest('POST', null)).toBe(false);
+  it('refuses mutating requests from demo sessions only', () => {
+    const r = (method: string, authorization: string | null, pathname = '/api/x') =>
+      isDemoBlockedApiRequest({ method, pathname, authorization });
+    expect(r('POST', `Bearer ${DEMO}`)).toBe(true);
+    expect(r('GET', `Bearer ${DEMO}`)).toBe(false);
+    expect(r('POST', `Bearer ${NORMAL}`)).toBe(false);
+    expect(r('POST', null)).toBe(false);
+  });
+  it('refuses OAuth connect GETs from demo sessions, by header or ?token=', () => {
+    expect(isDemoBlockedApiRequest({ method: 'GET', pathname: '/api/auth/google/connect', authorization: null, queryToken: DEMO })).toBe(true);
+    expect(isDemoBlockedApiRequest({ method: 'GET', pathname: '/api/auth/google/', authorization: `Bearer ${DEMO}` })).toBe(true);
+    expect(isDemoBlockedApiRequest({ method: 'GET', pathname: '/api/auth/google/connect', authorization: null, queryToken: NORMAL })).toBe(false);
+    expect(isDemoBlockedApiRequest({ method: 'GET', pathname: '/api/auth/google/gmail-callback', authorization: null })).toBe(false);
   });
   it('API error body keeps error as a displayable string', () => {
     const body = demoApiErrorBody();

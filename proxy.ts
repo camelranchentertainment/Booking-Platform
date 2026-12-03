@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { demoApiErrorBody, isDemoWriteRequest } from './lib/demo';
+import { demoApiErrorBody, isDemoBlockedApiRequest } from './lib/demo';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SERVICE_KEY  = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -30,11 +30,17 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Read-only public demo: no API request that can change data, send email,
-  // call the AI or touch billing runs for a demo session (lib/demo.ts).
-  // Decoding without verifying is safe because this only ever denies.
+  // call the AI, touch billing or start an OAuth connection runs for a demo
+  // session (lib/demo.ts). Decoding without verifying is safe because this
+  // only ever denies.
   if (
     pathname.startsWith('/api/') &&
-    isDemoWriteRequest(request.method, request.headers.get('authorization'))
+    isDemoBlockedApiRequest({
+      method: request.method,
+      pathname,
+      authorization: request.headers.get('authorization'),
+      queryToken: request.nextUrl.searchParams.get('token'),
+    })
   ) {
     return NextResponse.json(demoApiErrorBody(), { status: 403 });
   }

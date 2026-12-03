@@ -1,6 +1,7 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { getServiceClient } from '../../../../lib/supabase';
 import { exchangeCode } from '../../../../lib/googleCalendar';
+import { isDemoUser } from '../../../../lib/server/demoUser';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') return res.status(405).end();
@@ -16,9 +17,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    const tokens = await exchangeCode(String(code));
-
     const service = getServiceClient();
+
+    // The read-only demo account must never hold a visitor's Calendar tokens.
+    // The state (user id) is untrusted, so check before exchanging the code.
+    if (await isDemoUser(service, String(userId))) {
+      return res.redirect('/settings?calendar_error=forbidden');
+    }
+
+    const tokens = await exchangeCode(String(code));
 
     const { data: profileRow } = await service
       .from('profiles')
