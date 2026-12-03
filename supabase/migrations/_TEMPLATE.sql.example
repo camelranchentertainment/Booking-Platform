@@ -30,4 +30,9 @@ create policy example_things_band_read on public.example_things
 grant select, insert, update, delete on public.example_things to authenticated;
 grant all on public.example_things to service_role;
 
+-- REQUIRED: the read-only demo account must not be able to write to the new
+-- table (20261203150000_demo_read_only_guard.sql). Enforced by
+-- __tests__/migrations/demoGuard.test.ts.
+select public.attach_demo_guard('public.example_things');
+
 commit;
