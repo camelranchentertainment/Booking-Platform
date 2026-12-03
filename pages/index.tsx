@@ -18,12 +18,30 @@ const BORDER = 'rgba(224,120,32,0.13)';
 const NAV_LINKS: { label: string; href: string }[] = [
   { label: 'AI Agent', href: '#ai-agent' },
   { label: 'Features', href: '#features' },
-  { label: 'Demo',     href: '/demo' },
   { label: 'Pricing',  href: '#pricing' },
   { label: 'For Agents', href: '/booking-agents' },
   { label: 'Contact',  href: '#contact' },
 ];
 
+
+/* ── Live demo button (nav) ───────────────────────────────── */
+/* The no-sign-up demo is the strongest thing a visitor can do on this page,
+   so it is a filled gold button with a "live" dot rather than a plain link,
+   on desktop and on phones (where the other links hide behind the menu). */
+function DemoNavButton({ compact = false, onClick }: { compact?: boolean; onClick?: () => void }) {
+  return (
+    <Link href="/demo" onClick={onClick} className="cr-demo-pill" style={{
+      display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+      minHeight: 44, padding: compact ? '0 0.7rem' : '0 1.1rem',
+      background: GOLD, color: BG, fontWeight: 800,
+      fontSize: compact ? '0.64rem' : '0.72rem', letterSpacing: compact ? '0.12em' : '0.18em',
+      textTransform: 'uppercase', textDecoration: 'none', whiteSpace: 'nowrap',
+    }}>
+      <span aria-hidden="true" className="cr-live-dot" />
+      {compact ? 'Demo' : 'Live Demo'}
+    </Link>
+  );
+}
 
 /* ── Wordmark ─────────────────────────────────────────────── */
 function Wordmark() {
@@ -35,7 +53,7 @@ function Nav() {
   const [open, setOpen] = useState(false);
 
   return (
-    <nav style={{
+    <nav className="cr-nav" style={{
       position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50,
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       padding: '1.25rem 2rem',
@@ -58,6 +76,7 @@ function Nav() {
             {l.label}
           </a>
         ))}
+        <DemoNavButton />
         <Link href="/register" style={{
           color: GOLD, fontSize: '0.72rem', letterSpacing: '0.22em',
           textTransform: 'uppercase', textDecoration: 'none',
@@ -77,11 +96,12 @@ function Nav() {
         </Link>
       </div>
 
-      {/* Hamburger */}
+      {/* Phones: the demo stays visible next to the menu button */}
+      <div className="cr-hamburger" style={{ display: 'none', alignItems: 'center', gap: '0.5rem' }}>
+        <DemoNavButton compact />
       <button
-        className="cr-hamburger"
         onClick={() => setOpen(v => !v)}
-        style={{ display: 'none', background: 'none', border: 'none', color: CREAM, cursor: 'pointer', padding: 0 }}
+        style={{ background: 'none', border: 'none', color: CREAM, cursor: 'pointer', padding: 0, minWidth: 44, minHeight: 44 }}
         aria-label="Toggle menu"
       >
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -91,6 +111,7 @@ function Nav() {
           }
         </svg>
       </button>
+      </div>
 
       {/* Mobile dropdown */}
       {open && (
@@ -151,6 +172,72 @@ function AgentStrip() {
           }}>
             Agent Workspace →
           </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── Demo callout (right under the hero) ─────────────────── */
+const DEMO_LEADER_POINTS = ['Tours and the venues you are pitching', 'Shows, deals and the calendar', 'Money by year and who gets paid'];
+const DEMO_MEMBER_POINTS = ['My Shows and the calendar', 'Day sheet: times, address, who to call', 'My pay, show by show'];
+
+function DemoCallout() {
+  return (
+    <section id="demo" aria-labelledby="demo-callout-h" style={{ borderTop: BORDER, background: BG }}>
+      <div className="cr-hero-content" style={{ paddingTop: '3rem', paddingBottom: '3.5rem' }}>
+        <div className="cr-demo-card" style={{
+          maxWidth: '68rem', margin: '0 auto', position: 'relative',
+          border: `2px solid ${GOLD}`,
+          background: 'linear-gradient(135deg, rgba(224,120,32,0.18) 0%, rgba(224,120,32,0.05) 55%, rgba(9,23,37,0.6) 100%)',
+          boxShadow: '0 0 0 6px rgba(224,120,32,0.08), 0 24px 60px rgba(0,0,0,0.35)',
+          padding: 'clamp(1.75rem, 4vw, 3rem)',
+        }}>
+          <div style={{
+            display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+            background: GOLD, color: BG, fontWeight: 800,
+            fontSize: '0.66rem', letterSpacing: '0.3em', textTransform: 'uppercase',
+            padding: '0.4rem 0.8rem', marginBottom: '1.1rem',
+          }}>
+            <span aria-hidden="true" className="cr-live-dot" />
+            Live demo · No sign-up
+          </div>
+
+          <h2 id="demo-callout-h" style={{ ...SECTION_H2, fontSize: 'clamp(2rem,5.5vw,4.25rem)', margin: '0 0 1rem' }}>
+            Don&apos;t take our word for it.<br />
+            <span style={{ color: GOLD }}>Click through a real band.</span>
+          </h2>
+          <p style={{ color: 'rgba(239,224,189,0.8)', fontSize: '1.05rem', lineHeight: 1.65, maxWidth: '44rem', margin: '0 0 2rem' }}>
+            Meet the <strong style={{ color: CREAM }}>Big Damn Example Band</strong>: a full booking office with tours,
+            shows, venues, pay and day sheets already filled in. Open any page and poke around. Nothing you change is saved.
+          </p>
+
+          <div className="cr-demo-doors">
+            {[
+              { title: 'As the band leader', points: DEMO_LEADER_POINTS, cta: 'Open as band leader' },
+              { title: 'As a band member', points: DEMO_MEMBER_POINTS, cta: 'Open as band member' },
+            ].map(d => (
+              <div key={d.title} style={{ background: 'rgba(9,23,37,0.75)', border: '1px solid rgba(224,120,32,0.3)', padding: '1.25rem 1.4rem', display: 'flex', flexDirection: 'column' }}>
+                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 900, textTransform: 'uppercase', fontSize: '1.35rem', color: CREAM, marginBottom: '0.6rem' }}>
+                  {d.title}
+                </div>
+                <ul style={{ margin: '0 0 1.25rem', paddingLeft: '1.1rem', color: 'rgba(239,224,189,0.75)', fontSize: '0.9rem', lineHeight: 1.75, flex: 1 }}>
+                  {d.points.map(p => <li key={p}>{p}</li>)}
+                </ul>
+                <Link href="/demo" style={{
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: 48,
+                  background: GOLD, color: BG, fontWeight: 800, letterSpacing: '0.18em',
+                  fontSize: '0.78rem', textTransform: 'uppercase', textDecoration: 'none',
+                }}>
+                  {d.cta} →
+                </Link>
+              </div>
+            ))}
+          </div>
+
+          <p style={{ margin: '1.25rem 0 0', color: 'rgba(239,224,189,0.6)', fontSize: '0.82rem', letterSpacing: '0.08em' }}>
+            No sign-up · No credit card · Takes 30 seconds
+          </p>
         </div>
       </div>
     </section>
@@ -1046,6 +1133,30 @@ export default function Home() {
   return (
     <>
       <style>{`
+        /* Live demo: pulsing dot, two-door grid, focus rings */
+        .cr-live-dot {
+          width: 8px; height: 8px; border-radius: 50%;
+          background: ${BG}; position: relative; flex: none;
+        }
+        .cr-live-dot::after {
+          content: ''; position: absolute; inset: 0; border-radius: 50%;
+          background: inherit; animation: cr-live-pulse 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+        @keyframes cr-live-pulse {
+          0%   { transform: scale(1);   opacity: 0.7; }
+          100% { transform: scale(2.6); opacity: 0; }
+        }
+        .cr-demo-doors { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+        @media (min-width: 768px) { .cr-demo-doors { grid-template-columns: 1fr 1fr; gap: 1.25rem; } }
+        .cr-demo-pill:focus-visible, .cr-demo-card a:focus-visible { outline: 3px solid ${CREAM}; outline-offset: 3px; }
+        .cr-demo-pill:hover { filter: brightness(1.08); }
+        @media (prefers-reduced-motion: reduce) { .cr-live-dot::after { animation: none; } }
+        /* Small phones: room for logo + Demo + menu button in the fixed nav */
+        @media (max-width: 400px) {
+          .cr-nav { padding: 1rem 0.75rem !important; }
+          .cr-nav > a img { height: 40px !important; width: auto !important; }
+        }
+
         /* Responsive helpers */
         .cr-nav-desktop { display: none !important; }
         .cr-hamburger   { display: flex !important; }
@@ -1125,6 +1236,7 @@ export default function Home() {
       <div style={{ minHeight: '100vh', background: BG, color: CREAM, fontFamily: 'var(--font-body)' }}>
         <Nav />
         <Hero />
+        <DemoCallout />
         <Problem />
         <AgentSection />
         <Features />
