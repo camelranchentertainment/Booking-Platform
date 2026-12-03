@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { parseLocalDate } from '../lib/formatDate';
 import Link from 'next/link';
 import SignupCodesPanel from '../components/admin/SignupCodesPanel';
+import DemoBandPanel from '../components/admin/DemoBandPanel';
 
 const GOLD  = '#E07820';
 const ROLE_COLOR: Record<string, string> = {
@@ -702,6 +703,10 @@ export default function AdminPage() {
             </table>
           </div>
         </div>
+
+        {/* ── Public demo band (/demo) ───────────────────────────────────────── */}
+        <SectionLabel>Public Demo</SectionLabel>
+        <DemoBandPanel acts={acts} />
 
         {/* ── SECTION 4: System Status ─────────────────────────────────────── */}
         <SectionLabel>System Status</SectionLabel>

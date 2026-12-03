@@ -8,7 +8,7 @@ import {
 const SITE = 'https://camelranchbooking.com';
 
 describe('isPublicPath', () => {
-  it.each(['/', '/register', '/join', '/pricing', '/booking-agents', '/login', '/privacy', '/help', '/pricing/'])(
+  it.each(['/', '/register', '/join', '/pricing', '/booking-agents', '/login', '/privacy', '/help', '/demo', '/pricing/'])(
     'allows the public page %s',
     (path) => {
       expect(isPublicPath(path)).toBe(true);
