@@ -14,7 +14,7 @@ export const ANALYTICS_SCRIPT_URL = '/_vercel/insights/script.js';
 
 /** Exact paths that may be reported. Allowlisted so a new page is private by default. */
 const PUBLIC_PATHS: ReadonlySet<string> = new Set([
-  '/', '/register', '/join', '/pricing', '/booking-agents', '/login', '/privacy', '/help',
+  '/', '/register', '/join', '/pricing', '/booking-agents', '/login', '/privacy', '/help', '/demo',
 ]);
 
 /** Event shape Vercel's script passes to `beforeSend`. */

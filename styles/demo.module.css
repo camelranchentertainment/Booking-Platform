@@ -79,3 +79,248 @@
 @media (prefers-reduced-motion: reduce) {
   .notice { animation: none; }
 }
+
+/* ── Demo banner on signed-in pages (same slot and spacing as TrialBanner) ── */
+
+.banner {
+  margin: -1.75rem -2rem 1.5rem;
+  padding: 0.6rem 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  background: var(--surface);
+  border-bottom: 2px solid var(--orange);
+  font-family: var(--font-body);
+}
+
+.bannerText {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.bannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.bannerCta,
+.bannerExit {
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bannerCta {
+  border: 0;
+  background: var(--orange);
+  color: var(--bg);
+}
+
+.bannerExit {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+.bannerCta:disabled,
+.bannerExit:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.bannerCta:focus-visible,
+.bannerExit:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* Match .main-content's padding at each breakpoint (styles/globals.css) so the
+   strip runs edge to edge without causing sideways scroll. */
+@media (max-width: 768px) {
+  .banner { margin: -1.75rem -1rem 1rem; padding: 0.6rem 1rem; }
+}
+
+@media (max-width: 480px) {
+  .banner { margin: -1.75rem -0.75rem 0.75rem; padding: 0.6rem 0.75rem; }
+}
+
+/* ── /demo public page. Palette shared with the public homepage (pages/index.tsx). ── */
+
+.page {
+  --pub-gold: #E07820;
+  --pub-cream: #EFE0BD;
+  --pub-bg: #0D1B2A;
+  --pub-dark: #091725;
+  --pub-border: rgba(224, 120, 32, 0.28);
+  --pub-muted: rgba(239, 224, 189, 0.78);
+
+  min-height: 100vh;
+  background: var(--pub-bg);
+  color: var(--pub-cream);
+  font-family: var(--font-body);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem;
+}
+
+.headerLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  color: var(--pub-cream);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.main {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.5rem;
+  color: var(--pub-gold);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0 0 1rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 6vw, 3.75rem);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: 0.01em;
+}
+
+.lead {
+  max-width: 62ch;
+  margin: 0 0 2rem;
+  color: var(--pub-muted);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.lead strong { color: var(--pub-cream); }
+
+.signedIn,
+.error {
+  max-width: 62ch;
+  margin: 0 0 1.5rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  line-height: 1.5;
+}
+
+.signedIn {
+  border: 1px solid var(--pub-border);
+  background: rgba(224, 120, 32, 0.08);
+}
+
+.error {
+  border: 1px solid #f87171;
+  background: rgba(248, 113, 113, 0.1);
+  color: #fecaca;
+}
+
+.doors {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .doors { grid-template-columns: 1fr 1fr; }
+}
+
+.door {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  border: 1px solid var(--pub-border);
+  border-radius: var(--radius);
+  background: var(--pub-dark);
+}
+
+.doorTitle {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.doorLead {
+  margin: 0 0 1rem;
+  color: var(--pub-muted);
+  line-height: 1.5;
+}
+
+.doorList {
+  flex: 1;
+  margin: 0 0 1.5rem;
+  padding-left: 1.1rem;
+  line-height: 1.8;
+}
+
+.doorButton {
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--pub-gold);
+  color: var(--pub-dark);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 120ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.doorButton:hover:not(:disabled) { transform: translateY(-1px); }
+
+.doorButton:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.doorButton:focus-visible,
+.headerLink:focus-visible,
+.footerCta a:focus-visible {
+  outline: 3px solid var(--pub-cream);
+  outline-offset: 3px;
+}
+
+.footerCta {
+  margin: 2.5rem 0 0;
+  color: var(--pub-muted);
+  font-size: 1.05rem;
+}
+
+.footerCta a {
+  color: var(--pub-gold);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doorButton { transition: none; }
+}

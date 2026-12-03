@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { useShellAccess, type RequireRole } from '../../lib/hooks/useShellAccess';
 import { trialNotice } from '../../lib/trialNotice';
 import TrialBanner from './TrialBanner';
+import DemoBanner from './DemoBanner';
 import Sidebar from './Sidebar';
 import BrandLogo from '../BrandLogo';
 import { INBOX_SYNCED_EVENT, startInboxAutoSync, stopInboxAutoSync, type InboxSyncedEventDetail } from '../../lib/inboxSync';
@@ -557,6 +558,7 @@ export default function AppShell({ children, requireRole = null, backdrop = 'des
           </div>
         )}
 
+        <DemoBanner />
         {notice && <TrialBanner notice={notice} href="/pricing" />}
         {children}
       </main>
