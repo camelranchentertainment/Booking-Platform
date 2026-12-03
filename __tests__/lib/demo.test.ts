@@ -7,7 +7,9 @@ import {
   isDemoAuthorization,
   isDemoClaims,
   isDemoBlockedApiRequest,
+  isGuardedAuthRequest,
   isGuardedSupabasePath,
+  localLogoutUrl,
   isMutatingMethod,
 } from '../../lib/demo';
 
@@ -132,5 +134,53 @@ describe('createDemoAwareFetch', () => {
     await wrapped(REST, { method: 'PATCH', headers: { Authorization: `Bearer ${NORMAL}` } });
     expect(base).toHaveBeenCalledTimes(3);
     expect(notify).not.toHaveBeenCalled();
+  });
+});
+
+describe('demo login protection', () => {
+  const AUTH = 'https://proj.supabase.co/auth/v1';
+
+  it('guards account changes, not reads or token refresh', () => {
+    expect(isGuardedAuthRequest(`${AUTH}/user`, 'PUT')).toBe(true);
+    expect(isGuardedAuthRequest(`${AUTH}/factors`, 'POST')).toBe(true);
+    expect(isGuardedAuthRequest(`${AUTH}/user/identities/x`, 'DELETE')).toBe(true);
+    expect(isGuardedAuthRequest(`${AUTH}/user`, 'GET')).toBe(false);
+    expect(isGuardedAuthRequest(`${AUTH}/token?grant_type=refresh_token`, 'POST')).toBe(false);
+    expect(isGuardedAuthRequest(`${AUTH}/userx`, 'PUT')).toBe(false);
+  });
+
+  it('rewrites logout to this browser only', () => {
+    expect(localLogoutUrl(`${AUTH}/logout?scope=global`)).toBe(`${AUTH}/logout?scope=local`);
+    expect(localLogoutUrl(`${AUTH}/logout`)).toBe(`${AUTH}/logout?scope=local`);
+    expect(localLogoutUrl(`${AUTH}/user`)).toBe(`${AUTH}/user`);
+  });
+
+  function setup() {
+    const base = jest.fn<Promise<Response>, Parameters<typeof fetch>>(async () => new Response('{}', { status: 200 }));
+    const notify = jest.fn();
+    return { base, notify, wrapped: createDemoAwareFetch(base as unknown as typeof fetch, notify) };
+  }
+
+  it('refuses a demo password change locally in Auth error shape', async () => {
+    const { base, notify, wrapped } = setup();
+    const res = await wrapped(`${AUTH}/user`, { method: 'PUT', headers: { Authorization: `Bearer ${DEMO}` } });
+    expect(res.status).toBe(403);
+    await expect(res.json()).resolves.toMatchObject({ error_code: 'demo_read_only' });
+    expect(base).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenCalled();
+  });
+
+  it('signs a demo visitor out locally, and leaves a normal sign-out global', async () => {
+    const { base, wrapped } = setup();
+    await wrapped(`${AUTH}/logout?scope=global`, { method: 'POST', headers: { Authorization: `Bearer ${DEMO}` } });
+    expect(base.mock.calls[0][0]).toBe(`${AUTH}/logout?scope=local`);
+    await wrapped(`${AUTH}/logout?scope=global`, { method: 'POST', headers: { Authorization: `Bearer ${NORMAL}` } });
+    expect(base.mock.calls[1][0]).toBe(`${AUTH}/logout?scope=global`);
+  });
+
+  it('lets a normal user change their password', async () => {
+    const { base, wrapped } = setup();
+    await wrapped(`${AUTH}/user`, { method: 'PUT', headers: { Authorization: `Bearer ${NORMAL}` } });
+    expect(base).toHaveBeenCalledTimes(1);
   });
 });

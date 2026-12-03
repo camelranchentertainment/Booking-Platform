@@ -146,6 +146,45 @@ export function isGuardedSupabasePath(url: string): boolean {
   return pathname.startsWith('/rest/v1/') || pathname.startsWith('/storage/v1/');
 }
 
+/** Auth endpoints that change the shared demo login itself (password, email, 2FA, linked identities). */
+const GUARDED_AUTH_PREFIXES = ['/auth/v1/user', '/auth/v1/factors'];
+
+/**
+ * Tells whether a Supabase Auth request would change the account itself.
+ * Reading the user (GET /auth/v1/user) is not a change.
+ * @param url absolute request URL
+ * @param method request method
+ */
+export function isGuardedAuthRequest(url: string, method: string | undefined | null): boolean {
+  if (!isMutatingMethod(method)) return false;
+  let pathname: string;
+  try {
+    pathname = new URL(url).pathname;
+  } catch {
+    return false;
+  }
+  return GUARDED_AUTH_PREFIXES.some(p => pathname === p || pathname.startsWith(`${p}/`));
+}
+
+/**
+ * Supabase signs out globally by default, which for the shared demo login
+ * would end every visitor's demo at once. Rewrites a logout request to sign
+ * out this browser only.
+ * @param url absolute request URL
+ * @returns the URL to use: scope=local for a logout, otherwise unchanged
+ */
+export function localLogoutUrl(url: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  if (parsed.pathname !== '/auth/v1/logout') return url;
+  parsed.searchParams.set('scope', 'local');
+  return parsed.toString();
+}
+
 /** Reads the Authorization header from whatever headers shape fetch was given. */
 function authorizationOf(input: RequestInfo | URL, init?: RequestInit): string | null {
   const fromInit = init?.headers ? new Headers(init.headers).get('authorization') : null;
@@ -167,10 +206,15 @@ function urlOf(input: RequestInfo | URL): string {
 }
 
 /**
- * Wraps fetch for the browser Supabase client. A mutating REST or Storage
- * request from a demo session is answered locally with a 403 in PostgREST's
- * error shape (the same code the database would return) and a notice event;
- * everything else goes to the network unchanged.
+ * Wraps fetch for the browser Supabase client. For a demo session only:
+ * - a mutating REST or Storage request is answered locally with a 403 in
+ *   PostgREST's error shape (the same code the database would return);
+ * - a change to the login itself (password, email, 2FA) is answered locally
+ *   with a 403 in Supabase Auth's error shape;
+ * - sign-out is narrowed to this browser, so one visitor leaving does not end
+ *   every other visitor's demo.
+ * Refusals fire the notice event. Every other request, and every request from
+ * a non-demo session, goes to the network unchanged.
  * @param baseFetch the fetch to delegate to
  * @param notify called when a write is refused (the browser fires DEMO_BLOCKED_EVENT)
  * @returns a fetch-compatible function
@@ -180,24 +224,40 @@ export function createDemoAwareFetch(
   notify: () => void,
 ): typeof fetch {
   return async (input, init) => {
-    if (
-      isMutatingMethod(methodOf(input, init)) &&
-      isGuardedSupabasePath(urlOf(input)) &&
-      isDemoAuthorization(authorizationOf(input, init))
-    ) {
+    const method = methodOf(input, init);
+    const url = urlOf(input);
+    if (!isDemoAuthorization(authorizationOf(input, init))) return baseFetch(input, init);
+
+    if (isMutatingMethod(method) && isGuardedSupabasePath(url)) {
       notify();
-      return new Response(
-        JSON.stringify({
-          code: '42501',
-          message: DEMO_READ_ONLY_CODE,
-          details: DEMO_READ_ONLY_MESSAGE,
-          hint: null,
-        }),
-        { status: 403, headers: { 'Content-Type': 'application/json' } },
-      );
+      return jsonResponse(403, {
+        code: '42501',
+        message: DEMO_READ_ONLY_CODE,
+        details: DEMO_READ_ONLY_MESSAGE,
+        hint: null,
+      });
     }
+
+    if (isGuardedAuthRequest(url, method)) {
+      notify();
+      // Supabase Auth's error shape, so supabase-js surfaces the message.
+      return jsonResponse(403, { code: 403, error_code: 'demo_read_only', msg: DEMO_READ_ONLY_MESSAGE });
+    }
+
+    const logoutUrl = localLogoutUrl(url);
+    if (logoutUrl !== url) {
+      return typeof input === 'string' || input instanceof URL
+        ? baseFetch(logoutUrl, init)
+        : baseFetch(new Request(logoutUrl, input), init);
+    }
+
     return baseFetch(input, init);
   };
+}
+
+/** A JSON response built locally, without a network call. */
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
 /** Fires DEMO_BLOCKED_EVENT in the browser; no-op on the server. */
