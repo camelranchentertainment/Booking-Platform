@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { demoApiErrorBody, isDemoBlockedApiRequest } from './lib/demo';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SERVICE_KEY  = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -27,6 +28,22 @@ async function verifySuperadmin(token: string): Promise<boolean> {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Read-only public demo: no API request that can change data, send email,
+  // call the AI, touch billing or start an OAuth connection runs for a demo
+  // session (lib/demo.ts). Decoding without verifying is safe because this
+  // only ever denies.
+  if (
+    pathname.startsWith('/api/') &&
+    isDemoBlockedApiRequest({
+      method: request.method,
+      pathname,
+      authorization: request.headers.get('authorization'),
+      queryToken: request.nextUrl.searchParams.get('token'),
+    })
+  ) {
+    return NextResponse.json(demoApiErrorBody(), { status: 403 });
+  }
 
   if (pathname.startsWith('/api/admin/')) {
     const token = request.headers.get('authorization')?.replace('Bearer ', '').trim();
@@ -57,5 +74,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin', '/admin/:path*', '/api/admin/:path*'],
+  // All of /api for the demo write guard; /api/admin and /admin for the
+  // superadmin checks below it.
+  matcher: ['/admin', '/admin/:path*', '/api/:path*'],
 };

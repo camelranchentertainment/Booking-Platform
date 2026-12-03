@@ -5,6 +5,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import ImpersonationBanner from '../components/ImpersonationBanner';
 import MetaPixelTracker from '../components/MetaPixelTracker';
 import WebAnalytics from '../components/WebAnalytics';
+import DemoWriteNotice from '../components/DemoWriteNotice';
 
 export default function App({ Component, pageProps }: AppProps) {
   return (
@@ -15,6 +16,7 @@ export default function App({ Component, pageProps }: AppProps) {
       <AuthProvider>
         <Component {...pageProps} />
       </AuthProvider>
+      <DemoWriteNotice />
     </ErrorBoundary>
   );
 }
