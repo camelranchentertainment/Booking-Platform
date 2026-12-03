@@ -60,7 +60,7 @@ begin
       errcode = '42501',
       message = 'DEMO_READ_ONLY',
       detail  = format('Demo accounts cannot %s %I.%I.', lower(tg_op), tg_table_schema, tg_table_name),
-      hint    = 'This is a demo band. Start your free year to make changes.';
+      hint    = 'This is a demo band. Start your free trial to make changes.';
   end if;
   -- Return value of a statement-level BEFORE trigger is ignored.
   return null;
