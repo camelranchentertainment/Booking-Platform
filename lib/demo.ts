@@ -25,7 +25,7 @@ export const DEMO_READ_ONLY_CODE = 'DEMO_READ_ONLY';
 
 /** What a demo visitor is told when they try to change something. */
 export const DEMO_READ_ONLY_MESSAGE =
-  "This is a demo band, so changes aren't saved. Start your free year to make it yours.";
+  "This is a demo band, so changes aren't saved. Start your free trial to make it yours.";
 
 /** Browser event fired when a demo write is refused, for the on-screen notice. */
 export const DEMO_BLOCKED_EVENT = 'crb:demo-write-blocked';

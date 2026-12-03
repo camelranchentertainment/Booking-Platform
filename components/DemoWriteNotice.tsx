@@ -38,7 +38,7 @@ export default function DemoWriteNotice() {
           <p className={styles.noticeText}>{DEMO_READ_ONLY_MESSAGE}</p>
           <div className={styles.noticeActions}>
             <Link href="/register" className={styles.noticeCta}>
-              Start your free year
+              Start your free trial
             </Link>
             <button
               type="button"
