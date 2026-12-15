@@ -288,7 +288,7 @@ function Hero() {
             <span style={{
               color: GOLD, letterSpacing: '0.4em', fontSize: '0.68rem', textTransform: 'uppercase',
             }}>
-              Built for Working Musicians
+              Spend less time booking and more time playing.
             </span>
           </div>
 
@@ -297,14 +297,14 @@ function Hero() {
             color: CREAM, textTransform: 'uppercase', margin: '0 0 2.5rem',
             fontSize: 'clamp(3rem,11vw,8.5rem)', letterSpacing: '-0.02em',
           }}>
-            Book More<br />
-            <span style={{ color: 'transparent', WebkitTextStroke: `1px ${GOLD}` }}>Shows.</span>
+            The business side, handled.<br />
+            <span style={{ color: 'transparent', WebkitTextStroke: `1px ${GOLD}` }}>The art stays yours.</span>
           </h1>
 
           <div className="cr-hero-bottom">
             <div style={{ maxWidth: '28rem' }}>
               <p style={{ color: 'rgba(239,224,189,0.62)', fontSize: '0.95rem', lineHeight: 1.65, margin: '0 0 1.25rem' }}>
-                The complete booking platform for independent touring acts — venues, outreach, tours, show day and money in one place, with an AI booking agent that does the legwork while you keep final say.
+                Built to manage the business, so you can make the music. Camel Ranch Booking uses AI where it belongs: on the business side. It tracks venue outreach and replies, lines up tour dates, keeps the calendar straight, and gets day sheets and show details to the whole band. The songs, the sound and the stage are still yours.
               </p>
               <p style={{
                 color: 'rgba(239,224,189,0.42)', fontSize: '0.82rem', lineHeight: 1.6, margin: 0,
@@ -1146,7 +1146,7 @@ export default function Home() {
     <>
       <SeoHead
         title="Band Booking Software for Independent Artists"
-        description={`Book more shows. Booking and tour management software for independent bands: venues, Gmail outreach, tours, show day and money in one place, with an AI booking agent you approve. ${TRIAL_DAYS}-day free trial.`}
+        description={`The business side, handled. The art stays yours. Booking and tour management software for independent bands, with AI that handles the busywork. ${TRIAL_DAYS}-day free trial.`}
         path="/"
         jsonLd={[organizationJsonLd(), websiteJsonLd(), softwareApplicationJsonLd()]}
       />
