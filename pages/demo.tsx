@@ -7,17 +7,16 @@
 // (lib/demo.ts).
 
 import { useEffect, useState } from 'react';
-import Head from 'next/head';
 import Link from 'next/link';
 import BrandLogo from '../components/BrandLogo';
 import { supabase } from '../lib/supabase';
 import { isDemoClaims } from '../lib/demo';
-import { SITE_ORIGIN } from '../lib/siteUrl';
+import SeoHead from '../components/seo/SeoHead';
 import styles from '../styles/demo.module.css';
 
 type Side = 'leader' | 'member';
 
-const TITLE = 'Try the Demo Band | Camel Ranch Booking';
+const TITLE = 'Try the Demo Band: Band Booking Software, No Sign-up';
 const DESCRIPTION =
   'Click through a full band booking office with no sign-up: tours, shows, venues, the calendar, member pay and day sheets, filled in for a made-up band.';
 
@@ -91,14 +90,7 @@ export default function DemoPage() {
 
   return (
     <>
-      <Head>
-        <title>{TITLE}</title>
-        <meta name="description" content={DESCRIPTION} />
-        <link rel="canonical" href={`${SITE_ORIGIN}/demo`} />
-        <meta property="og:title" content={TITLE} />
-        <meta property="og:description" content={DESCRIPTION} />
-        <meta property="og:url" content={`${SITE_ORIGIN}/demo`} />
-      </Head>
+      <SeoHead title={TITLE} description={DESCRIPTION} path="/demo" />
 
       <div className={styles.page}>
         <header className={styles.header}>

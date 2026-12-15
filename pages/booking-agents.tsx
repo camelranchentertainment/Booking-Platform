@@ -8,7 +8,8 @@
 // on the roadmap (linking to band accounts, proposals, agent email) are not
 // promised here.
 
-import Head from 'next/head';
+import SeoHead from '../components/seo/SeoHead';
+import { faqPageJsonLd, organizationJsonLd } from '../lib/seo/structuredData';
 import Link from 'next/link';
 import { SITE_ORIGIN } from '../lib/siteUrl';
 import BrandLogo from '../components/BrandLogo';
@@ -23,7 +24,7 @@ const BORDER = 'rgba(224,120,32,0.13)';
 const MUTED = 'rgba(239,224,189,0.55)';
 
 const SITE = SITE_ORIGIN;
-const TITLE = 'Booking Agent Software for Independent Agents | Camel Ranch Booking';
+const TITLE = 'Booking Agent Software for Independent Agents';
 const DESCRIPTION =
   'One workspace for every band you carry: shows and holds, your venue book and contacts, a weekend lineup across all your acts, and the commission each band owes you. Bands do not need an account.';
 
@@ -62,6 +63,7 @@ const jsonLd = {
   operatingSystem: 'Web',
   url: `${SITE}/booking-agents`,
   description: DESCRIPTION,
+  publisher: { '@id': `${SITE}/#organization` },
   offers: AGENT_TIERS.filter(t => t.monthlyUsd !== null).map(t => ({
     '@type': 'Offer',
     name: `${t.label} (${t.maxBands === null ? `${t.minBands}+` : `up to ${t.maxBands}`} bands)`,
@@ -115,16 +117,12 @@ function Eyebrow({ children }: { children: string }) {
 export default function BookingAgentsPage() {
   return (
     <>
-      <Head>
-        <title>{TITLE}</title>
-        <meta name="description" content={DESCRIPTION} key="description" />
-        <link rel="canonical" href={`${SITE}/booking-agents`} />
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content={`${SITE}/booking-agents`} />
-        <meta property="og:title" content="Booking Agent workspace · Camel Ranch Booking" />
-        <meta property="og:description" content={DESCRIPTION} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      </Head>
+      <SeoHead
+        title={TITLE}
+        description={DESCRIPTION}
+        path="/booking-agents"
+        jsonLd={[jsonLd, faqPageJsonLd(FAQ), organizationJsonLd()]}
+      />
       <style>{`
         .ba-wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; }
         .ba-grid-3 { display: grid; grid-template-columns: 1fr; gap: 1rem; }

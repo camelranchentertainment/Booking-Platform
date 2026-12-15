@@ -1,5 +1,6 @@
 const { withSentryConfig } = require('@sentry/nextjs');
 const { shortLinkRedirects } = require('./lib/shortLinks');
+const { publicPageCacheHeaders } = require('./lib/seo/publicRoutes');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -31,6 +32,10 @@ const nextConfig = {
           { key: 'Cache-Control', value: 'no-store, must-revalidate' },
         ],
       },
+      // Public marketing pages only: same freshness (the browser re-checks on
+      // every visit) without `no-store`, so back/forward navigation is instant.
+      // Must stay after the rule above; the last matching rule wins.
+      ...publicPageCacheHeaders(),
     ];
   },
 };
