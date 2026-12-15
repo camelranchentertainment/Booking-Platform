@@ -6,6 +6,9 @@ import ArtistSpotlight from '../components/public/ArtistSpotlight';
 import BrandLogo from '../components/BrandLogo';
 import SectionBackdrop from '../components/public/SectionBackdrop';
 import { HOME_BACKDROPS } from '../lib/homeBackdrops';
+import SeoHead from '../components/seo/SeoHead';
+import { TRIAL_DAYS } from '../lib/bandPlan';
+import { organizationJsonLd, softwareApplicationJsonLd, websiteJsonLd } from '../lib/seo/structuredData';
 
 const GOLD   = '#E07820';
 const CREAM  = '#EFE0BD';
@@ -1077,6 +1080,15 @@ function Footer() {
             >
               For Booking Agents
             </Link>
+            <Link href="/faq" style={{
+              color: 'rgba(239,224,189,0.52)', fontSize: '0.82rem',
+              textDecoration: 'none', display: 'block', marginBottom: '0.5rem', transition: 'color 0.2s',
+            }}
+              onMouseEnter={e => (e.currentTarget.style.color = CREAM)}
+              onMouseLeave={e => (e.currentTarget.style.color = 'rgba(239,224,189,0.52)')}
+            >
+              FAQ
+            </Link>
             <Link href="/login" style={{
               color: 'rgba(239,224,189,0.35)', fontSize: '0.82rem',
               textDecoration: 'none', transition: 'color 0.2s',
@@ -1132,6 +1144,12 @@ export default function Home() {
 
   return (
     <>
+      <SeoHead
+        title="Band Booking Software for Independent Artists"
+        description={`Book more shows. Booking and tour management software for independent bands: venues, Gmail outreach, tours, show day and money in one place, with an AI booking agent you approve. ${TRIAL_DAYS}-day free trial.`}
+        path="/"
+        jsonLd={[organizationJsonLd(), websiteJsonLd(), softwareApplicationJsonLd()]}
+      />
       <style>{`
         /* Live demo: pulsing dot, two-door grid, focus rings */
         .cr-live-dot {
