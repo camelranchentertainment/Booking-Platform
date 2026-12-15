@@ -1,0 +1,31 @@
+# Camel Ranch Booking
+
+> Camel Ranch Booking is booking and tour management software for independent bands and touring artists of any genre. It keeps venues, Gmail outreach, tours, the show calendar, day sheets for the band and the money in one shared system, and includes an AI booking agent that proposes work (shows, emails, payments) for the band admin to approve. Made by Camel Ranch Entertainment.
+
+Who it is for: the band leader or manager who books the shows, the band members and crew who need to know where to be (free accounts), and independent booking agents who book several bands.
+
+Pricing (USD): Band Admin $18/month with a 14-day free trial and no credit card required to start. Band members and crew are free. Booking Agent workspace $35/month for up to 19 bands, $45/month for 20–49 bands, custom pricing for 50 or more.
+
+## Main pages
+
+- [Home](https://www.camelranchbooking.com/): what the platform does, the AI booking agent, features and pricing
+- [FAQ](https://www.camelranchbooking.com/faq): plain answers on pricing, the free trial, the AI agent, Gmail outreach, calendar sync and member access
+- [Live demo](https://www.camelranchbooking.com/demo): click through a filled-in demo band as the leader or as a member, no sign-up
+- [For booking agents](https://www.camelranchbooking.com/booking-agents): the multi-band workspace for independent agents, with commission tracking
+- [Start a free trial](https://www.camelranchbooking.com/register)
+
+## Features
+
+- AI booking agent: reads venue replies, finds live-music venues by city, stages shows on a tour, drafts confirmation emails and logs payments; nothing happens until the user approves it
+- Venue discovery and a venue database with contacts and history
+- Outreach from the band's own Gmail: AI-drafted pitches, follow-up templates, bulk sends, replies synced back in
+- Tours and multi-city routing with a booking pipeline from first pitch to settlement
+- Google Calendar sync and an iCal subscribe link for Apple Calendar, Outlook and others
+- Show-day sheets for band members: address, load-in and set times, contacts, their own pay
+- Financials: agreed fees, money received, road expenses and member pay by show, tour and year
+- Import of past shows; social posts and show posters
+
+## Optional
+
+- [Privacy policy](https://www.camelranchbooking.com/privacy)
+- [Delete your account](https://www.camelranchbooking.com/delete-account)

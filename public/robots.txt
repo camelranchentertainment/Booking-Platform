@@ -1,4 +1,32 @@
+# robots.txt for camelranchbooking.com
+#
+# Public marketing pages are open to every search engine and AI assistant, so
+# Camel Ranch Booking can be found in Google, Bing, ChatGPT, Claude, Perplexity
+# and Google AI Overviews. Signed-in areas are closed to all of them; they hold
+# band data and require a login anyway.
+
 User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /band
+Disallow: /agent/
+Allow: /agent/signup
+
+# AI search and answer engines (and Bing, whose index ChatGPT search draws on),
+# named so a future default-deny rule elsewhere
+# does not silently shut them out. Same rules as above.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bingbot
 Allow: /
 Disallow: /api/
 Disallow: /admin
