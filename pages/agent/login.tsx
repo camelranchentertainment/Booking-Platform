@@ -5,7 +5,7 @@
 // workspace: it is told this page is for agents and pointed to its own side.
 
 import { useState, type FormEvent } from 'react';
-import Head from 'next/head';
+import SeoHead from '../../components/seo/SeoHead';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { supabase } from '../../lib/supabase';
@@ -94,10 +94,12 @@ export default function BookerLogin() {
 
   return (
     <div className="auth-wrap" style={{ alignItems: 'flex-start', paddingTop: '2.5rem' }}>
-      <Head>
-        <title>Booking Agent sign in · Camel Ranch Booking</title>
-        <meta name="robots" content="noindex" />
-      </Head>
+      <SeoHead
+        title="Booking Agent Sign In"
+        description="Sign in to your Camel Ranch Booking agent workspace."
+        path="/agent/login"
+        noindex
+      />
       <main className="auth-card" style={{ maxWidth: 440, width: '100%' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
           <BrandLogo variant="square" height={72} />

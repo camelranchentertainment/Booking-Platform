@@ -4,7 +4,7 @@
 // accounts: each login belongs to one side of the platform.
 
 import { useState, type FormEvent } from 'react';
-import Head from 'next/head';
+import SeoHead from '../../components/seo/SeoHead';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
 import BrandLogo from '../../components/BrandLogo';
@@ -73,10 +73,11 @@ export default function BookerSignup() {
 
   return (
     <div className="auth-wrap" style={{ alignItems: 'flex-start', paddingTop: '2.5rem' }}>
-      <Head>
-        <title>Booking Agent sign up · Camel Ranch Booking</title>
-        <meta name="description" content="A workspace for independent booking agents: every band you carry, their shows, your venues and contacts, and your commission in one place." />
-      </Head>
+      <SeoHead
+        title="Booking Agent Sign Up"
+        description="A workspace for independent booking agents: every band you carry, their shows, your venues and contacts, and your commission in one place."
+        path="/agent/signup"
+      />
       <main className="auth-card" style={{ maxWidth: 560, width: '100%' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
           <BrandLogo variant="square" height={72} />

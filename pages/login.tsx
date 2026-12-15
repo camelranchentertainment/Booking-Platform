@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../lib/supabase';
 import BrandLogo from '../components/BrandLogo';
+import SeoHead from '../components/seo/SeoHead';
 import { bandSideHome, fetchHasAgentWorkspace, isAgentShape } from '../lib/accountSide';
 
 const BG    = '#091725';
@@ -96,6 +97,12 @@ export default function Login() {
       minHeight: '100vh', background: BG, display: 'flex', flexDirection: 'column',
       alignItems: 'center', justifyContent: 'center', padding: '2rem 1.25rem',
     }}>
+      <SeoHead
+        title="Sign In"
+        description="Sign in to Camel Ranch Booking to manage your band's shows, tours, venues and outreach."
+        path="/login"
+        noindex
+      />
 
       {/* Back to home */}
       <div style={{ position: 'absolute', top: '1.25rem', left: '1.5rem' }}>

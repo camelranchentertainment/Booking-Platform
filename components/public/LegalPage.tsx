@@ -3,12 +3,11 @@
 // Shared layout for public legal pages (/privacy, /delete-account).
 // Public: no sign-in, no AppShell. Uses the design tokens from
 // styles/globals.css so it follows light/dark theme like the rest of the site.
-import Head from 'next/head';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { LegalSection } from '../../lib/legalContent';
 import { LEGAL_CONTACT_EMAIL, LEGAL_EFFECTIVE_DATE } from '../../lib/legalContent';
-import { SITE_ORIGIN } from '../../lib/siteUrl';
+import SeoHead from '../seo/SeoHead';
 
 interface LegalPageProps {
   title: string;
@@ -23,11 +22,7 @@ interface LegalPageProps {
 export default function LegalPage({ title, description, path, intro, sections }: LegalPageProps) {
   return (
     <>
-      <Head>
-        <title>{`${title} · Camel Ranch Booking`}</title>
-        <meta name="description" content={description} />
-        <link rel="canonical" href={`${SITE_ORIGIN}${path}`} />
-      </Head>
+      <SeoHead title={title} description={description} path={path} />
 
       <a href="#legal-main" className="legal-skip">Skip to content</a>
 

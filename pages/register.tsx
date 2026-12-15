@@ -12,12 +12,13 @@ import { supabase } from '../lib/supabase';
 import BrandLogo from '../components/BrandLogo';
 import { trackCompleteRegistration } from '../lib/metaPixel';
 import styles from '../styles/Register.module.css';
+import SeoHead from '../components/seo/SeoHead';
+import { BAND_ADMIN_MONTHLY_USD, TRIAL_DAYS } from '../lib/bandPlan';
 
 type Tier = 'band_admin' | 'member';
 
-/** Band admin price and trial, shown in the offer line and the role picker. */
-const BAND_PRICE = '$18/mo';
-const TRIAL_DAYS = 14;
+/** Band admin price, shown in the offer line and the role picker. */
+const BAND_PRICE = `$${BAND_ADMIN_MONTHLY_USD}/mo`;
 const MIN_PASSWORD = 8;
 
 const BAND_FEATURES = [
@@ -160,6 +161,11 @@ export default function Register() {
 
   return (
     <div className="auth-wrap" style={{ alignItems: 'flex-start', paddingTop: '1.75rem' }}>
+      <SeoHead
+        title="Start Your Free Band Booking Trial"
+        description={`Set up your band on Camel Ranch Booking: ${TRIAL_DAYS} days free with no credit card, then ${BAND_PRICE} for the whole band. Band members join free.`}
+        path="/register"
+      />
       <div className={styles.wrap}>
 
         <header className={styles.header}>

@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { supabase } from '../lib/supabase';
+import SeoHead from '../components/seo/SeoHead';
+import { BAND_ADMIN_MONTHLY_USD, TRIAL_DAYS } from '../lib/bandPlan';
+import { softwareApplicationJsonLd } from '../lib/seo/structuredData';
 
 type Plan = 'band_admin';
 
@@ -106,6 +109,12 @@ export default function PricingPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-base)', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '4rem 1rem' }}>
+      <SeoHead
+        title="Pricing for Band Booking Software"
+        description={`Camel Ranch Booking pricing: $${BAND_ADMIN_MONTHLY_USD} a month for the whole band with a ${TRIAL_DAYS}-day free trial and no credit card to start. Band members and crew are free.`}
+        path="/pricing"
+        jsonLd={[softwareApplicationJsonLd()]}
+      />
 
       {isAuthed && (
         <div style={{ width: '100%', maxWidth: 960, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginTop: '-2.5rem', marginBottom: '1.5rem' }}>
