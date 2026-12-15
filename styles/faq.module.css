@@ -1,0 +1,184 @@
+/* styles/faq.module.css — public /faq page.
+   Uses the same scoped marketing palette as the /demo page (styles/demo.module.css)
+   so the public pages read as one site. */
+
+.page {
+  --pub-gold: #E07820;
+  --pub-cream: #EFE0BD;
+  --pub-bg: #0D1B2A;
+  --pub-dark: #091725;
+  --pub-border: rgba(224, 120, 32, 0.28);
+  --pub-muted: rgba(239, 224, 189, 0.78);
+
+  min-height: 100vh;
+  background: var(--pub-bg);
+  color: var(--pub-cream);
+  font-family: var(--font-body);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem;
+}
+
+.headerLinks {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.headerLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  color: var(--pub-cream);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.5rem;
+  color: var(--pub-gold);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0 0 1rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 6vw, 3.75rem);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: 0.01em;
+}
+
+.lead {
+  max-width: 62ch;
+  margin: 0 0 1.5rem;
+  color: var(--pub-muted);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 2.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.toc a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--pub-border);
+  border-radius: 999px;
+  color: var(--pub-cream);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.toc a:hover { border-color: var(--pub-gold); }
+
+.section {
+  padding: 2rem 0 0.5rem;
+  border-top: 1px solid var(--pub-border);
+  scroll-margin-top: 1rem;
+}
+
+.sectionHeading {
+  margin: 0 0 1.25rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--pub-gold);
+}
+
+/* Overrides the app-wide h3 style (display font, uppercase), which turns a
+   full-sentence question into hard-to-read small caps. */
+.question {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-body);
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--pub-cream);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.answer {
+  max-width: 68ch;
+  margin: 0 0 1.75rem;
+  color: var(--pub-muted);
+  line-height: 1.7;
+}
+
+.cta {
+  margin: 2.5rem 0 0;
+  padding: 1.5rem;
+  border: 1px solid var(--pub-border);
+  border-radius: var(--radius-sm);
+  background: var(--pub-dark);
+}
+
+.ctaText {
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.ctaLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.ctaPrimary,
+.ctaSecondary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1.4rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.ctaPrimary {
+  background: var(--pub-gold);
+  color: var(--pub-bg);
+}
+
+.ctaSecondary {
+  border: 1px solid var(--pub-border);
+  color: var(--pub-cream);
+}
+
+.headerLink:focus-visible,
+.toc a:focus-visible,
+.ctaPrimary:focus-visible,
+.ctaSecondary:focus-visible {
+  outline: 3px solid var(--pub-cream);
+  outline-offset: 3px;
+}
