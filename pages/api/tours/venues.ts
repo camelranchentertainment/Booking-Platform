@@ -50,6 +50,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (req.method === 'POST') {
     const { tour_id, venue_id } = req.body;
+    // `contacted`: the venue was just emailed (composer "Add to tour"), so it
+    // joins as Follow up with its first contact recorded, like any emailed target.
+    const contacted = req.body?.contacted === true;
     if (!tour_id || !venue_id) return res.status(400).json({ error: 'tour_id and venue_id required' });
     if (!await allowTour(res, service, tour_id, user.id)) return;
 
@@ -75,8 +78,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
     if (!venueOk) return res.status(404).json({ error: "That venue wasn't found for this band" });
 
+    const now = new Date().toISOString();
     const { data, error } = await service.from('tour_venues').insert({
-      tour_id, venue_id, status: 'target', added_by: user.id,
+      tour_id, venue_id, added_by: user.id,
+      ...(contacted
+        ? { status: 'follow_up', pitched_at: now, last_contacted_at: now }
+        : { status: 'target' }),
     }).select('*, venue:venues(id, name, city, state, capacity, venue_type, email, phone, website, address)').single();
 
     if (error) {

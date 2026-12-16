@@ -10,6 +10,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import AddToTourOffer from './AddToTourOffer';
 import { composerTextToHtml } from '../../lib/domain/emailReply';
 import {
   EMAIL_UPLOAD_FOLDER,
@@ -79,6 +80,8 @@ export default function EmailComposer({
   const [to, setTo]           = useState(contactEmail || '');
   const [error, setError]     = useState('');
   const [notice, setNotice]   = useState('');
+  // After a send: the venue it was filed against, when that venue isn't on a tour yet.
+  const [offTourVenueId, setOffTourVenueId] = useState<string | null>(null);
 
   // Templates
   const [templates, setTemplates]       = useState<Template[]>([]);
@@ -288,7 +291,7 @@ export default function EmailComposer({
     setError('');
     // Escaped first: typed or quoted text that looks like markup is sent as text, never live HTML.
     const html = composerTextToHtml(body);
-    const { ok, data } = await api('/api/email/send', {
+    const { ok, data } = await api<{ venue_id?: string | null; on_tour?: boolean }>('/api/email/send', {
       method: 'POST',
       body: JSON.stringify({
         to, subject, html,
@@ -302,6 +305,8 @@ export default function EmailComposer({
     if (currentDraftId) {
       await supabase.from('email_log').delete().eq('id', currentDraftId).eq('is_draft', true);
     }
+    // Only the plain booking-email path: a reply or an email on a show already has its record.
+    setOffTourVenueId(!bookingId && data.venue_id && data.on_tour === false ? data.venue_id : null);
     setStage('sent');
   };
 
@@ -381,6 +386,9 @@ export default function EmailComposer({
             <div style={{ color: '#666', fontFamily: 'var(--font-body)', fontSize: '0.84rem', marginBottom: '1.5rem' }}>
               to {to}{attachments.length ? ` · ${attachments.length} attachment${attachments.length === 1 ? '' : 's'}` : ''}
             </div>
+            {offTourVenueId && actId && (
+              <AddToTourOffer actId={actId} venueId={offTourVenueId} buttonStyle={btnBase} selectStyle={inputStyle} />
+            )}
             <button style={btnPrimary} onClick={() => onClose(true)}>Done</button>
           </div>
         )}
