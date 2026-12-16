@@ -111,3 +111,64 @@ export async function findVenueTargets(client: LinkClient, actId: string, venueI
     return [];
   }
 }
+
+/** The bare address out of a recipient such as `"Dan" <dan@venue.com>`; null when there is none. */
+export function plainAddress(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const angled = raw.match(/<([^<>\s]+@[^<>\s]+)>/);
+  const bare = angled ? angled[1] : raw.trim();
+  return /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(bare) ? bare.toLowerCase() : null;
+}
+
+/** An address as an exact, case-insensitive ILIKE pattern: `%`, `_` and `\` are matched literally. */
+export function exactIlike(address: string): string {
+  return address.replace(/[\\%_]/g, ch => `\\${ch}`);
+}
+
+export interface AddressMatch {
+  /** The band's tour targets (live tours) whose venue has this address. */
+  targetIds: string[];
+  /** The band's venues with this address, on its own record or a saved contact's. */
+  venueIds: string[];
+}
+
+/**
+ * Finds the band's tour targets and venues for a recipient address.
+ *
+ * Used when an email names no venue (a reply to an unmatched inbox email) or
+ * names a venue copy that isn't on any tour. Bands collect duplicate venue rows
+ * (several "The Mishawaka" records, Dec 16 2026), so the address is what ties
+ * an email to the target the band is actually working. Lookup failures return
+ * empty lists (logged): sending matters more than filing.
+ */
+export async function findAddressTargets(client: LinkClient, actId: string, recipient: string): Promise<AddressMatch> {
+  const none: AddressMatch = { targetIds: [], venueIds: [] };
+  const address = plainAddress(recipient);
+  if (!address) return none;
+  const pattern = exactIlike(address);
+  try {
+    const [targets, venues, contacts] = await Promise.all([
+      client.from('tour_venues')
+        .select('id, venue_id, venue:venues!inner(email), tour:tours!inner(act_id, status)')
+        .ilike('venue.email', pattern)
+        .eq('tour.act_id', actId)
+        .neq('tour.status', 'cancelled'),
+      client.from('venues').select('id').eq('act_id', actId).ilike('email', pattern),
+      client.from('contacts').select('venue_id').eq('act_id', actId).ilike('email', pattern).not('venue_id', 'is', null),
+    ]);
+    const failed = [targets, venues, contacts].find(r => r.error);
+    if (failed) {
+      console.error('[emailLinks] address lookup failed', { message: failed.error.message });
+      return none;
+    }
+    const targetRows = (targets.data ?? []) as Array<{ id: string; venue_id: string | null }>;
+    const venueIds = new Set<string>();
+    for (const t of targetRows) if (t.venue_id) venueIds.add(t.venue_id);
+    for (const v of (venues.data ?? []) as Array<{ id: string }>) venueIds.add(v.id);
+    for (const c of (contacts.data ?? []) as Array<{ venue_id: string | null }>) if (c.venue_id) venueIds.add(c.venue_id);
+    return { targetIds: targetRows.map(t => t.id), venueIds: [...venueIds] };
+  } catch (err) {
+    console.error('[emailLinks] address lookup threw', { err });
+    return none;
+  }
+}

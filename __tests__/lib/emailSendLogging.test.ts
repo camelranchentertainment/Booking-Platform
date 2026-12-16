@@ -25,6 +25,8 @@ function setup({ bookingExists, logInsertError, venueTargets = [] }: { bookingEx
     c.in = () => c;
     c.eq = (col: string, v: unknown) => { if (col === 'id') idFilter = v; return c; };
     c.neq = () => c;
+    c.ilike = () => c;
+    c.not = () => c;
     c.is = () => c;
     c.update = (v: Record<string, unknown>) => ((update = v), c);
     c.insert = (row: Record<string, unknown>) => {
@@ -75,7 +77,7 @@ describe('sendActEmail logging', () => {
 
   it("sends and logs without a booking link when the booking id isn't the band's", async () => {
     const { inserts, updates } = setup({ bookingExists: false });
-    await expect(sendActEmail(params)).resolves.toEqual({ email_log_id: 'log-1' });
+    await expect(sendActEmail(params)).resolves.toEqual({ email_log_id: 'log-1', venue_id: VENUE, on_tour: false });
     expect(sendViaGmail).toHaveBeenCalledTimes(1);
     const log = inserts.find(i => i.table === 'email_log')!.row;
     expect(log.booking_id).toBeNull();
@@ -91,7 +93,7 @@ describe('sendActEmail logging', () => {
 
   it('does not throw when the log insert fails after the email was sent', async () => {
     setup({ bookingExists: true, logInsertError: { code: '23503', message: 'violates foreign key constraint' } });
-    await expect(sendActEmail(params)).resolves.toEqual({ email_log_id: null });
+    await expect(sendActEmail(params)).resolves.toEqual({ email_log_id: null, venue_id: VENUE, on_tour: false });
     expect(sendViaGmail).toHaveBeenCalledTimes(1);
     expect(console.error).toHaveBeenCalledWith('[emailSend] email SENT but email_log insert failed', expect.objectContaining({ code: '23503' }));
   });

@@ -4,7 +4,7 @@ import { sendViaGmail } from './gmailSend';
 import { GmailReconnectError, isGmailAuthError } from './gmailAuthError';
 import type { ResolvedAttachment } from './server/emailAttachments';
 import type { AttachmentRef } from './emailAttachments';
-import { findVenueTargets, resolveEmailLinks } from './server/emailLinks';
+import { findAddressTargets, findVenueTargets, resolveEmailLinks } from './server/emailLinks';
 
 export function stripHtml(html: string): string {
   return html
@@ -50,6 +50,16 @@ async function getResendConfig(service: ReturnType<typeof getServiceClient>) {
   };
 }
 
+/** What a send filed the email against. */
+export interface SendActEmailResult {
+  /** The email_log row, or null when logging failed after the email went out. */
+  email_log_id: string | null;
+  /** The band's venue the email was filed against, if any. */
+  venue_id: string | null;
+  /** True when the email counted as contact on at least one live tour target. */
+  on_tour: boolean;
+}
+
 export async function sendActEmail(params: {
   actId: string;
   sentBy: string;
@@ -79,7 +89,7 @@ export async function sendActEmail(params: {
    * senders turn it off and post one summary instead.
    */
   notify?: boolean;
-}): Promise<{ email_log_id: string | null }> {
+}): Promise<SendActEmailResult> {
   const service = getServiceClient();
   const { apiKey, baseFrom } = await getResendConfig(service);
 
@@ -102,6 +112,16 @@ export async function sendActEmail(params: {
   if (!links.tourVenueId && links.venueId) {
     contactedTargetIds = await findVenueTargets(service, params.actId, links.venueId);
     if (contactedTargetIds.length === 1) links.tourVenueId = contactedTargetIds[0];
+  }
+  // No target by venue: a reply with no venue linked, or a copy of the venue
+  // that isn't the one on the tour. Match by the recipient's address instead,
+  // so the email still counts on Pipeline and Outreach (Dec 16 2026, Mint Bar
+  // and The Mishawaka showed in Sent only).
+  if (contactedTargetIds.length === 0) {
+    const byAddress = await findAddressTargets(service, params.actId, params.recipient);
+    contactedTargetIds = byAddress.targetIds;
+    if (contactedTargetIds.length === 1) links.tourVenueId = contactedTargetIds[0];
+    if (!links.venueId && byAddress.venueIds.length === 1) links.venueId = byAddress.venueIds[0];
   }
 
   const [{ data: act }, { data: creds }] = await Promise.all([
@@ -243,7 +263,8 @@ export async function sendActEmail(params: {
       .eq('act_id', params.actId);
   }
 
-  if (params.notify === false) return { email_log_id: emailLogId };
+  const result: SendActEmailResult = { email_log_id: emailLogId, venue_id: links.venueId, on_tour: contactedTargetIds.length > 0 };
+  if (params.notify === false) return result;
 
   // Resolve venue name + tour id for notification
   let venueName = 'the venue';
@@ -281,5 +302,5 @@ export async function sendActEmail(params: {
     read: false,
   });
 
-  return { email_log_id: emailLogId };
+  return result;
 }

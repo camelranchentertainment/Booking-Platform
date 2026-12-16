@@ -84,6 +84,26 @@ describe('POST /api/tours/venues venue ownership', () => {
     expect(inserts).toEqual([expect.objectContaining({ tour_id: 't-1', venue_id: 'own-venue' })]);
   });
 
+  it('adds an emailed venue as Follow up with its first contact recorded when contacted is true', async () => {
+    const { inserts } = setup({ tour: { id: 't-1', act_id: 'act-1', created_by: 'u1' }, venue: { id: 'own-venue' } });
+    const { run, status } = call({ tour_id: 't-1', venue_id: 'own-venue', contacted: true });
+    await run();
+    expect(status).toHaveBeenCalledWith(201);
+    const row = inserts[0] as Record<string, unknown>;
+    expect(row.status).toBe('follow_up');
+    expect(typeof row.pitched_at).toBe('string');
+    expect(row.last_contacted_at).toBe(row.pitched_at);
+  });
+
+  it('adds a plain Target, with no contact dates, without the contacted flag', async () => {
+    const { inserts } = setup({ tour: { id: 't-1', act_id: 'act-1', created_by: 'u1' }, venue: { id: 'own-venue' } });
+    await call({ tour_id: 't-1', venue_id: 'own-venue', contacted: 'yes' }).run();
+    const row = inserts[0] as Record<string, unknown>;
+    expect(row.status).toBe('target');
+    expect(row).not.toHaveProperty('pitched_at');
+    expect(row).not.toHaveProperty('last_contacted_at');
+  });
+
   it('refuses a tour with no band rather than guessing', async () => {
     const { inserts } = setup({
       tour: { id: 't-1', act_id: null, created_by: 'u1' },
