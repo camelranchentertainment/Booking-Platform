@@ -28,6 +28,7 @@ import { INBOX_SYNCED_EVENT, type InboxSyncedEventDetail } from '../../lib/inbox
 import { supabase } from '../../lib/supabase';
 import { getActId } from '../../lib/bookingQueries';
 import { formatShowDate } from '../../lib/formatDate';
+import { draftProblem } from '../../lib/domain/emailDraft';
 import {
   PIPELINE_STAGES, BOOKING_STAGE_LABELS, stageLabel, daysSince, contactTone, nextAction, isActiveThread,
   sortTargets, isOverdueFollowUp, filterArchive, plainText, summarizeEmail, lastTouch,
@@ -290,6 +291,9 @@ export default function EmailPage() {
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [reloadKey, setReloadKey] = useState(0);
   const [actionError, setActionError] = useState('');
+  const [actionNotice, setActionNotice] = useState('');
+  // The draft whose Send is waiting on "Yes, send" (sending email can't be undone).
+  const [confirmSendId, setConfirmSendId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const [archived, setArchived] = useState<MailItem[] | null>(null);
@@ -402,6 +406,40 @@ export default function EmailPage() {
   const restoreMail = (id: string): Promise<void> => run(id, 'restore that email',
     () => supabase.from('email_log').update({ archived: false, archived_at: null }).eq('id', id),
     () => { setArchived(a => a?.filter(e => e.id !== id) ?? null); reload(); });
+
+  /**
+   * Sends a saved draft as it stands (/api/email/send-draft reads everything
+   * from the saved row). On success the draft leaves the list and Sent reloads.
+   */
+  const sendDraft = async (d: DraftItem): Promise<void> => {
+    setBusyId(d.id);
+    setActionError('');
+    setActionNotice('');
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch('/api/email/send-draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` },
+        body: JSON.stringify({ draftId: d.id }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        console.error('[email] send draft failed', { status: res.status, error: body.error });
+        setActionError(body.error || 'Couldn’t send that draft. It’s still saved. Try again.');
+        return;
+      }
+      setConfirmSendId(null);
+      setOpenMsg(null);
+      patch(x => ({ ...x, drafts: x.drafts.filter(r => r.id !== d.id) }));
+      setActionNotice(`Sent to ${d.venue?.name || d.recipient}. It’s in the Sent tab.`);
+      reload();
+    } catch (err) {
+      console.error('[email] send draft threw', err);
+      setActionError('Couldn’t reach the server. The draft is still saved. Try again.');
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const deleteDraft = (id: string): Promise<void> => run(id, 'delete that draft',
     () => supabase.from('email_log').delete().eq('id', id).eq('is_draft', true),
@@ -548,6 +586,13 @@ export default function EmailPage() {
           </section>
 
           <InboxSyncBar />
+
+          {actionNotice && (
+            <div className="venues-banner" role="status">
+              <span>{actionNotice}</span>
+              <button type="button" className="btn btn-ghost btn-sm" aria-label="Dismiss" onClick={() => setActionNotice('')}>✕</button>
+            </div>
+          )}
 
           {actionError && (
             <div className="venues-banner" role="alert">
@@ -821,27 +866,42 @@ export default function EmailPage() {
               ? <Empty title="No drafts">Use “Save draft” in the composer and it waits here.</Empty>
               : (
                 <MailPanel label="Drafts">
-                  {data.drafts.map(d => (
+                  {data.drafts.map(d => {
+                    const problem = draftProblem(d);
+                    const confirming = confirmSendId === d.id;
+                    return (
                     <MessageRow
                       key={d.id}
                       id={d.id}
                       title={d.venue?.name || d.recipient || 'No recipient yet'}
                       when={d.updated_at}
                       open={openMsg === d.id}
-                      onToggle={() => toggleMsg(d.id)}
+                      onToggle={() => { toggleMsg(d.id); setConfirmSendId(null); }}
                     >
                       <MessageDetail
                         subject={d.subject}
                         body={plainText(d.body)}
                         tag={d.category ? <span className={styles.stage}>{BOOKING_STAGE_LABELS[d.category] ?? d.category}</span> : undefined}
                         meta={<>{d.recipient ? `To ${d.recipient}` : 'No recipient yet'} · saved {longDate(d.updated_at)}</>}
-                        actions={<>
+                        actions={confirming ? (
+                          <div className={styles.confirmSend} role="group" aria-label="Confirm send">
+                            <span>Send this to <strong>{d.recipient}</strong> now?</span>
+                            <button type="button" className="btn btn-primary btn-sm" disabled={busyId === d.id} onClick={() => void sendDraft(d)}>
+                              {busyId === d.id ? 'Sending…' : 'Yes, send'}
+                            </button>
+                            <button type="button" className="btn btn-ghost btn-sm" disabled={busyId === d.id} onClick={() => setConfirmSendId(null)}>Cancel</button>
+                          </div>
+                        ) : (<>
+                          <button type="button" className={`btn btn-primary btn-sm ${styles.sendBtn}`} disabled={!!problem || busyId === d.id}
+                            aria-describedby={problem ? `draft-problem-${d.id}` : undefined} onClick={() => setConfirmSendId(d.id)}>Send</button>
                           <button type="button" className="btn btn-ghost btn-sm venues-accent" onClick={() => setComposeDraft(d)}>Edit draft</button>
                           <button type="button" className="btn btn-ghost btn-sm venues-danger" disabled={busyId === d.id} onClick={() => void deleteDraft(d.id)}>Delete</button>
-                        </>}
+                          {problem && <span id={`draft-problem-${d.id}`} className={styles.muted}>{problem}</span>}
+                        </>)}
                       />
                     </MessageRow>
-                  ))}
+                    );
+                  })}
                 </MailPanel>
               ))}
 

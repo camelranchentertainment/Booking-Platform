@@ -12,6 +12,11 @@
 // email is still sent and logged, just not filed against that record. This also
 // stops a log row being tied to another band's records.
 
+import { plainAddress } from '../domain/emailDraft';
+
+// plainAddress lives with the other pure email rules; re-exported for server callers.
+export { plainAddress };
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface EmailLinks {
@@ -110,14 +115,6 @@ export async function findVenueTargets(client: LinkClient, actId: string, venueI
     console.error('[emailLinks] tour target lookup threw', { venueId, err });
     return [];
   }
-}
-
-/** The bare address out of a recipient such as `"Dan" <dan@venue.com>`; null when there is none. */
-export function plainAddress(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  const angled = raw.match(/<([^<>\s]+@[^<>\s]+)>/);
-  const bare = angled ? angled[1] : raw.trim();
-  return /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(bare) ? bare.toLowerCase() : null;
 }
 
 /** An address as an exact, case-insensitive ILIKE pattern: `%`, `_` and `\` are matched literally. */

@@ -96,7 +96,10 @@
 .msgSubject { margin: 0; font-family: var(--font-body); font-size: 1rem; font-weight: 700; line-height: 1.35; letter-spacing: normal; text-transform: none; color: var(--text); }
 .msgMeta { margin: 0; font-size: 0.78rem; color: var(--text-muted); overflow-wrap: anywhere; }
 .msgText { font-size: 0.92rem; font-weight: 400; line-height: 1.7; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
-.msgActions { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-left: -0.5rem; }
+.msgActions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin-left: -0.5rem; }
+/* A filled button sits on the text edge; ghost buttons' padding already does. */
+.sendBtn { margin-left: 0.5rem; }
+.confirmSend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding-left: 0.5rem; font-size: 0.88rem; color: var(--text); }
 
 /* Pipeline / outreach tables scroll inside their panel too, header pinned. */
 .scrollPanel { max-height: min(34rem, 65vh); overflow-y: auto; }
