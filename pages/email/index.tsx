@@ -7,6 +7,9 @@
 //   2. Four trackers: unread replies, follow-ups overdue, threads needing a
 //      send, confirmed targets. The Gmail sync bar sits under them.
 //   3. Tabs (Tours toggle style): Inbox · Pipeline · Outreach · Sent · Drafts · Archive.
+//   4. Mail tabs are a compact, Gmail-style list inside a scrolling panel: one
+//      line per email (venue + date). Clicking a row opens the full email
+//      (subject, sender, body, actions) in place.
 //
 // Stage rules, "what's next" for a thread, sorting and searching live in
 // lib/domain/emailPipeline.ts (unit-tested). Styles: styles/email.module.css.
@@ -176,37 +179,57 @@ function DaysCell({ iso }: { iso: string | null }) {
   return <span className={`${styles.days} ${toneClass(contactTone(d))}`}><span className={styles.dot} aria-hidden="true" />{d}d</span>;
 }
 
-/** One expandable message row (inbox, sent, archive). */
-function MessageRow({ title, address, subject, body, when, unread, open, onToggle, tag, actions, meta }: {
-  title: string; address?: string | null; subject: string | null; body: string; when: string | null;
-  unread?: boolean; open: boolean; onToggle: () => void; tag?: React.ReactNode; actions: React.ReactNode; meta: React.ReactNode;
+/** DOM id of a message row, so an opened row can be scrolled into view. */
+const msgRowId = (id: string): string => `msg-row-${id}`;
+
+/**
+ * One compact mail row: unread dot, venue (or address) and date on a single
+ * line, Gmail style. The row is a disclosure button; `children` is the full
+ * email, shown under the row while it is open.
+ */
+function MessageRow({ id, title, when, unread, open, onToggle, children }: {
+  id: string; title: string; when: string | null;
+  unread?: boolean; open: boolean; onToggle: () => void; children: React.ReactNode;
+}) {
+  const detailId = `msg-detail-${id}`;
+  return (
+    <li id={msgRowId(id)} className={`${styles.msg}${unread ? ` ${styles.msgUnread}` : ''}${open ? ` ${styles.msgOpen}` : ''}`}>
+      <button type="button" className={styles.msgMain} aria-expanded={open} aria-controls={open ? detailId : undefined} onClick={onToggle}>
+        <span className={styles.unreadDot} aria-hidden="true" />
+        <span className={styles.msgFrom}>
+          {unread && <span className="sr-only">Unread: </span>}
+          {title}
+        </span>
+        <span className={styles.msgDate}>{when ? <time dateTime={when}>{shortDate(when)}</time> : shortDate(when)}</span>
+      </button>
+      {open && <div id={detailId} className={styles.msgBody}>{children}</div>}
+    </li>
+  );
+}
+
+/** The opened email under a row: subject, who/when, the body and its actions. */
+function MessageDetail({ subject, tag, meta, body, actions }: {
+  subject: string | null; tag?: React.ReactNode; meta: React.ReactNode; body?: string; actions: React.ReactNode;
 }) {
   return (
-    <li className={`${styles.msg}${unread ? ` ${styles.msgUnread}` : ''}${open ? ` ${styles.msgOpen}` : ''}`}>
-      <div className={styles.msgRow}>
-        <button type="button" className={styles.msgMain} aria-expanded={open} onClick={onToggle}>
-          <span className={styles.unreadDot} aria-hidden="true" />
-          <span className={styles.msgText}>
-            <span className={styles.msgFrom}>
-              {unread && <span className="sr-only">Unread: </span>}
-              <strong>{title}</strong>
-              {tag}
-              {address && address !== title && <span className={styles.muted}>{address}</span>}
-            </span>
-            <span className={styles.msgSubject}>{subject || '(no subject)'}</span>
-            {!open && body && <span className={styles.msgPreview}>{body.slice(0, 140)}</span>}
-          </span>
-          <span className={styles.msgDate}>{shortDate(when)}</span>
-        </button>
-        <div className={styles.msgActions}>{actions}</div>
+    <>
+      <div className={styles.msgHead}>
+        <h3 className={styles.msgSubject}>{subject || '(no subject)'}</h3>
+        {tag}
       </div>
-      {open && (
-        <div className={styles.msgBody}>
-          <p className={styles.msgMeta}>{meta}</p>
-          <div className={styles.msgText2}>{body || '(no body)'}</div>
-        </div>
-      )}
-    </li>
+      <p className={styles.msgMeta}>{meta}</p>
+      {body !== undefined && <div className={styles.msgText}>{body || '(no body)'}</div>}
+      <div className={styles.msgActions}>{actions}</div>
+    </>
+  );
+}
+
+/** Scrolling panel that holds a mail list, so the page stays put while the list scrolls. */
+function MailPanel({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className={styles.mailPanel} role="region" aria-label={label}>
+      <ul className={styles.msgList}>{children}</ul>
+    </div>
   );
 }
 
@@ -324,6 +347,13 @@ export default function EmailPage() {
   }, [reloadKey]);
 
   const reload = useCallback((): void => { setReloadKey(k => k + 1); }, []);
+
+  // Keep an opened email in view inside its scrolling panel.
+  useEffect(() => {
+    if (!openMsg) return;
+    document.getElementById(msgRowId(openMsg))?.scrollIntoView({ block: 'nearest' });
+  }, [openMsg]);
+  const toggleMsg = (id: string): void => setOpenMsg(o => (o === id ? null : id));
   const patch = (fn: (d: EmailData) => EmailData): void => setData(d => (d ? fn(d) : d));
 
   // When Gmail sync imports new mail, refresh just the inbox.
@@ -476,6 +506,7 @@ export default function EmailPage() {
         subtitle="Inbox, outreach & follow-ups"
         summary={heroSummary}
         scene={<MailboxScene />}
+        compact
         actions={<button type="button" className="btn btn-primary tours-new-btn" onClick={() => setComposeNew(true)} disabled={!data?.actId}>+ New email</button>}
       />
 
@@ -544,31 +575,33 @@ export default function EmailPage() {
             {view === 'inbox' && (data.inbox.length === 0
               ? <Empty title="No replies yet">When venues answer your outreach, their emails land here.</Empty>
               : (
-                <ul className={styles.msgList}>
+                <MailPanel label="Inbox">
                   {data.inbox.map(e => {
-                    const body = plainText(e.body);
                     const isNew = isUnread(e);
                     return (
                       <MessageRow
                         key={e.id}
+                        id={e.id}
                         title={e.venue?.name || e.from_address || 'Unknown sender'}
-                        address={e.from_address}
-                        subject={e.subject}
-                        body={body}
                         when={e.sent_at}
                         unread={isNew}
                         open={openMsg === e.id}
-                        onToggle={() => { setOpenMsg(o => (o === e.id ? null : e.id)); if (isNew) markRead(e.id); }}
-                        actions={<>
-                          <button type="button" className="btn btn-ghost btn-sm venues-accent" onClick={() => setComposeReply(e)}
-                            aria-label={`Reply to ${e.venue?.name || e.from_address || 'sender'}`}>Reply</button>
-                          <button type="button" className="btn btn-ghost btn-sm" disabled={busyId === e.id} onClick={() => void archiveMail(e.id)}>Archive</button>
-                        </>}
-                        meta={<>From {e.from_address} · {longDate(e.sent_at)}{e.venue?.name && e.venue_id && <> · <button type="button" className="venues-link-btn" onClick={() => setDrawerVenueId(e.venue_id)}>Open {e.venue.name} →</button></>}</>}
-                      />
+                        onToggle={() => { toggleMsg(e.id); if (isNew) markRead(e.id); }}
+                      >
+                        <MessageDetail
+                          subject={e.subject}
+                          body={plainText(e.body)}
+                          meta={<>From {e.from_address} · {longDate(e.sent_at)}{e.venue?.name && e.venue_id && <> · <button type="button" className="venues-link-btn" onClick={() => setDrawerVenueId(e.venue_id)}>Open {e.venue.name} →</button></>}</>}
+                          actions={<>
+                            <button type="button" className="btn btn-ghost btn-sm venues-accent" onClick={() => setComposeReply(e)}
+                              aria-label={`Reply to ${e.venue?.name || e.from_address || 'sender'}`}>Reply</button>
+                            <button type="button" className="btn btn-ghost btn-sm" disabled={busyId === e.id} onClick={() => void archiveMail(e.id)}>Archive</button>
+                          </>}
+                        />
+                      </MessageRow>
                     );
                   })}
-                </ul>
+                </MailPanel>
               ))}
 
             {view === 'pipeline' && (
@@ -601,7 +634,7 @@ export default function EmailPage() {
                 {pipelineView === 'list' ? (pipelineRows.length === 0
                   ? <Empty title={targets.length === 0 ? 'No venues in the pipeline' : 'Nothing at this stage'}>{targets.length === 0 ? 'Add target venues to a tour to start tracking outreach.' : undefined}</Empty>
                   : (
-                    <div className="venues-table-wrap">
+                    <div className={`venues-table-wrap ${styles.scrollPanel}`} role="region" aria-label="Outreach pipeline" tabIndex={0}>
                       <table className="venues-table">
                         <caption className="sr-only">Outreach pipeline</caption>
                         <thead>
@@ -696,7 +729,7 @@ export default function EmailPage() {
                 {outreachRows.length === 0
                   ? <Empty title={targets.length === 0 ? 'No outreach yet' : 'Nothing at this stage'}>{targets.length === 0 ? 'Add venues to a tour’s target pool to start tracking.' : undefined}</Empty>
                   : (
-                    <div className="venues-table-wrap">
+                    <div className={`venues-table-wrap ${styles.scrollPanel}`} role="region" aria-label="Tour outreach" tabIndex={0}>
                       <table className="venues-table">
                         <caption className="sr-only">Tour outreach</caption>
                         <thead><tr><th scope="col">Venue</th><th scope="col">Tour</th><th scope="col">Stage</th><th scope="col">Last contact</th><th scope="col">Since</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
@@ -722,7 +755,7 @@ export default function EmailPage() {
                 {threads.length > 0 && (
                   <section className={styles.stack} aria-labelledby="threads-title">
                     <h2 className="venues-section-title" id="threads-title">Booking emails · {threads.length} active</h2>
-                    <div className="venues-table-wrap">
+                    <div className={`venues-table-wrap ${styles.scrollPanel}`} role="region" aria-label="Booking email threads" tabIndex={0}>
                       <table className="venues-table">
                         <caption className="sr-only">Booking email threads</caption>
                         <thead><tr><th scope="col">Venue</th><th scope="col">Show</th><th scope="col">Stage</th><th scope="col">Last contact</th><th scope="col">Next step</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
@@ -762,51 +795,54 @@ export default function EmailPage() {
             {view === 'outbox' && (data.outbox.length === 0
               ? <Empty title="Nothing sent yet">Emails you send from Camel Ranch show up here with their delivery status.</Empty>
               : (
-                <ul className={styles.msgList}>
+                <MailPanel label="Sent email">
                   {data.outbox.map(e => (
                     <MessageRow
                       key={e.id}
+                      id={e.id}
                       title={e.venue?.name || e.recipient || 'Recipient'}
-                      address={e.recipient}
-                      subject={e.subject}
-                      body={plainText(e.body)}
                       when={e.sent_at}
                       open={openMsg === e.id}
-                      onToggle={() => setOpenMsg(o => (o === e.id ? null : e.id))}
-                      tag={e.status ? <span className={`${styles.days} ${toneClass(SENT_TONE[e.status] ?? 'done')}`}><span className={styles.dot} aria-hidden="true" />{e.status}</span> : undefined}
-                      actions={<button type="button" className="btn btn-ghost btn-sm" disabled={busyId === e.id} onClick={() => void archiveMail(e.id)}>Archive</button>}
-                      meta={<>To {e.recipient} · {longDate(e.sent_at)}</>}
-                    />
+                      onToggle={() => toggleMsg(e.id)}
+                    >
+                      <MessageDetail
+                        subject={e.subject}
+                        body={plainText(e.body)}
+                        tag={e.status ? <span className={`${styles.days} ${toneClass(SENT_TONE[e.status] ?? 'done')}`}><span className={styles.dot} aria-hidden="true" />{e.status}</span> : undefined}
+                        meta={<>To {e.recipient} · {longDate(e.sent_at)}</>}
+                        actions={<button type="button" className="btn btn-ghost btn-sm" disabled={busyId === e.id} onClick={() => void archiveMail(e.id)}>Archive</button>}
+                      />
+                    </MessageRow>
                   ))}
-                </ul>
+                </MailPanel>
               ))}
 
             {view === 'drafts' && (data.drafts.length === 0
               ? <Empty title="No drafts">Use “Save draft” in the composer and it waits here.</Empty>
               : (
-                <ul className={styles.msgList}>
+                <MailPanel label="Drafts">
                   {data.drafts.map(d => (
-                    <li key={d.id} className={styles.msg}>
-                      <div className={styles.msgRow}>
-                        <button type="button" className={styles.msgMain} onClick={() => setComposeDraft(d)} aria-label={`Edit draft to ${d.venue?.name || d.recipient || 'recipient'}`}>
-                          <span className={styles.unreadDot} aria-hidden="true" />
-                          <span className={styles.msgText}>
-                            <span className={styles.msgFrom}>
-                              <strong>{d.venue?.name || d.recipient || 'No recipient yet'}</strong>
-                              {d.category && <span className={styles.stage}>{BOOKING_STAGE_LABELS[d.category] ?? d.category}</span>}
-                            </span>
-                            <span className={styles.msgSubject}>{d.subject || '(no subject)'}</span>
-                          </span>
-                          <span className={styles.msgDate}>{shortDate(d.updated_at)}</span>
-                        </button>
-                        <div className={styles.msgActions}>
-                          <button type="button" className="btn btn-ghost btn-sm venues-accent" onClick={() => setComposeDraft(d)}>Edit</button>
+                    <MessageRow
+                      key={d.id}
+                      id={d.id}
+                      title={d.venue?.name || d.recipient || 'No recipient yet'}
+                      when={d.updated_at}
+                      open={openMsg === d.id}
+                      onToggle={() => toggleMsg(d.id)}
+                    >
+                      <MessageDetail
+                        subject={d.subject}
+                        body={plainText(d.body)}
+                        tag={d.category ? <span className={styles.stage}>{BOOKING_STAGE_LABELS[d.category] ?? d.category}</span> : undefined}
+                        meta={<>{d.recipient ? `To ${d.recipient}` : 'No recipient yet'} · saved {longDate(d.updated_at)}</>}
+                        actions={<>
+                          <button type="button" className="btn btn-ghost btn-sm venues-accent" onClick={() => setComposeDraft(d)}>Edit draft</button>
                           <button type="button" className="btn btn-ghost btn-sm venues-danger" disabled={busyId === d.id} onClick={() => void deleteDraft(d.id)}>Delete</button>
-                        </div>
-                      </div>
-                    </li>
+                        </>}
+                      />
+                    </MessageRow>
                   ))}
-                </ul>
+                </MailPanel>
               ))}
 
             {view === 'archive' && (
@@ -827,32 +863,35 @@ export default function EmailPage() {
                 {archived !== null && (archiveRows.length === 0
                   ? <Empty title={archived.length === 0 ? 'Archive is empty' : 'No matches'} />
                   : (
-                    <ul className={styles.msgList}>
+                    <MailPanel label="Archived email">
                       {archiveRows.map(e => {
                         const incoming = e.direction === 'received';
                         return (
                           <MessageRow
                             key={e.id}
+                            id={e.id}
                             title={e.venue?.name || (incoming ? e.from_address : e.recipient) || 'Unknown'}
-                            address={incoming ? e.from_address : e.recipient}
-                            subject={e.subject}
-                            body={plainText(e.body)}
                             when={e.sent_at}
                             open={openMsg === e.id}
-                            onToggle={() => setOpenMsg(o => (o === e.id ? null : e.id))}
-                            tag={<span className="tour-badge tour-badge--outline">{incoming ? 'Received' : 'Sent'}</span>}
-                            actions={<>
-                              {incoming && (
-                                <button type="button" className="btn btn-ghost btn-sm venues-accent" onClick={() => setComposeReply(e)}
-                                  aria-label={`Reply to ${e.venue?.name || e.from_address || 'sender'}`}>Reply</button>
-                              )}
-                              <button type="button" className="btn btn-ghost btn-sm" disabled={busyId === e.id} onClick={() => void restoreMail(e.id)}>Restore</button>
-                            </>}
-                            meta={<>{incoming ? `From ${e.from_address}` : `To ${e.recipient}`} · {longDate(e.sent_at)}</>}
-                          />
+                            onToggle={() => toggleMsg(e.id)}
+                          >
+                            <MessageDetail
+                              subject={e.subject}
+                              body={plainText(e.body)}
+                              tag={<span className="tour-badge tour-badge--outline">{incoming ? 'Received' : 'Sent'}</span>}
+                              meta={<>{incoming ? `From ${e.from_address}` : `To ${e.recipient}`} · {longDate(e.sent_at)}</>}
+                              actions={<>
+                                {incoming && (
+                                  <button type="button" className="btn btn-ghost btn-sm venues-accent" onClick={() => setComposeReply(e)}
+                                    aria-label={`Reply to ${e.venue?.name || e.from_address || 'sender'}`}>Reply</button>
+                                )}
+                                <button type="button" className="btn btn-ghost btn-sm" disabled={busyId === e.id} onClick={() => void restoreMail(e.id)}>Restore</button>
+                              </>}
+                            />
+                          </MessageRow>
                         );
                       })}
-                    </ul>
+                    </MailPanel>
                   ))}
               </div>
             )}

@@ -1304,6 +1304,10 @@ tr:hover td { background: rgba(232,130,58,0.06); color: var(--text-primary); }
   font-size: 0.95rem; line-height: 1.5;
   color: var(--tours-hero-ink-muted);
 }
+/* Compact hero (PageHero `compact`): the banner ends just under the summary
+   line. The doubled class outranks the mobile min-height rule below. */
+.page-hero.page-hero--compact { min-height: 0; }
+.page-hero.page-hero--compact .page-hero-content { padding-top: 2rem; padding-bottom: 1.5rem; }
 .tours-new-btn { min-height: 44px; font-size: 0.85rem; padding-inline: 1.4rem; }
 
 .tours-body { display: flex; flex-direction: column; gap: 1.5rem; }

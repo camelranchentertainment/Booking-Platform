@@ -22,12 +22,18 @@ export interface PageHeroProps {
   actions?: ReactNode;
   /** The decorative illustration. Must be aria-hidden; it carries no information. */
   scene: ReactNode;
+  /**
+   * Shrink-wrap the banner to its copy: it ends just under the summary line
+   * instead of holding the full Tours height. For working pages (Email) where
+   * the content below matters more than the art.
+   */
+  compact?: boolean;
 }
 
 /** Illustrated page header in the Tours style. */
-export default function PageHero({ title, subtitle, summary, actions, scene }: PageHeroProps) {
+export default function PageHero({ title, subtitle, summary, actions, scene, compact = false }: PageHeroProps) {
   return (
-    <header className="page-hero">
+    <header className={compact ? 'page-hero page-hero--compact' : 'page-hero'}>
       {scene}
       <div className="page-hero-content">
         <div className="page-hero-text">
