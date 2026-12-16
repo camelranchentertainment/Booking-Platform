@@ -22,6 +22,7 @@ import PageHero from '../../components/layout/PageHero';
 import ShowNightScene from '../../components/today/ShowNightScene';
 import ShowDayContactFields from '../../components/venues/ShowDayContactFields';
 import EmailComposer from '../../components/email/EmailComposer';
+import ContractsPanel from '../../components/bookings/ContractsPanel';
 import { supabase } from '../../lib/supabase';
 import { BookingStatus, BOOKING_STATUS_LABELS, BOOKING_STATUS_ORDER } from '../../lib/types';
 import { formatShowDate, localToday } from '../../lib/formatDate';
@@ -718,12 +719,13 @@ export default function BookingDetail() {
                     <Fact label="Received">{dollars(booking.actual_amount_received)}</Fact>
                     <Fact label="Payment">{payStatus ? PAYMENT_LABELS[payStatus] : null}</Fact>
                     <Fact label="Date paid">{booking.date_paid ? formatShowDate(booking.date_paid, { month: 'short', day: 'numeric', year: 'numeric' }) : null}</Fact>
-                    <Fact label="Contract">{booking.contract_url ? <a href={booking.contract_url} target="_blank" rel="noopener noreferrer">Open contract</a> : null}</Fact>
                     <Fact label="Expenses">{booking.expense_notes}</Fact>
                     <Fact label="Payout">{booking.payout_notes}</Fact>
                   </dl>
                 )}
               </section>
+
+              <ContractsPanel bookingId={booking.id} contractUrl={booking.contract_url} />
 
               {[
                 ['Deal notes', booking.deal_notes, null],
