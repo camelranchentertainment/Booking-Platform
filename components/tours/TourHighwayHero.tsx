@@ -25,11 +25,15 @@ interface TourHighwayHeroProps {
 
 const DASH_XS = Array.from({ length: 16 }, (_, i) => i * 90);
 
-/** The decorative scene. aria-hidden: it carries no information. */
-function HighwayScene() {
+/**
+ * The decorative scene. aria-hidden: it carries no information. Also drawn
+ * at the top of the printable tour one-pager (components/tours/TourOnePagerSheet.tsx);
+ * never render two on one page, because the gradient ids would collide.
+ */
+export function HighwayScene({ className = 'tours-hero-art' }: { className?: string }) {
   return (
     <svg
-      className="tours-hero-art"
+      className={className}
       viewBox="0 0 1440 340"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"

@@ -397,11 +397,12 @@ const overdue = (poolData as any[]).filter((tv: any) =>
             </div>
           )}
         </div>
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
           <button className="btn btn-ghost" onClick={() => setShowDeleteConfirm(true)} disabled={deleting} style={{ color: '#f87171' }}>
             {deleting ? 'Deleting...' : 'Delete Tour'}
           </button>
           <button className="btn btn-secondary" onClick={() => setEdit(!edit)}>Edit</button>
+          <Link href={`/tours/${tour.id}/one-pager`} className="btn btn-secondary">Share one-pager</Link>
           <Link href={`/bookings/new?tour=${tour.id}&act=${tour.act_id}`} className="btn btn-primary">+ Add Show</Link>
         </div>
       </div>
