@@ -124,7 +124,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    const { email_log_id } = await sendActEmail({
+    const { email_log_id, venue_id, on_tour } = await sendActEmail({
       actId: effectiveActId,
       sentBy: userId,
       recipient: to,
@@ -142,7 +142,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       replyToGmailMessageId,
     });
 
-    return res.status(200).json({ ok: true, email_log_id });
+    // venue_id + on_tour let the composer offer "Add to a tour" for a venue
+    // that isn't a tour target yet.
+    return res.status(200).json({ ok: true, email_log_id, venue_id, on_tour });
   } catch (err: any) {
     if (err instanceof GmailReconnectError) {
       console.warn('[email/send] Gmail needs reconnecting', { actId: effectiveActId });

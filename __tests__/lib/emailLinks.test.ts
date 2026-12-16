@@ -101,3 +101,75 @@ describe('findVenueTargets', () => {
     await expect(findVenueTargets(listClient('throw'), 'act-1', VENUE)).resolves.toEqual([]);
   });
 });
+
+describe('plainAddress / exactIlike', () => {
+  const { plainAddress, exactIlike } = jest.requireActual('../../lib/server/emailLinks') as typeof import('../../lib/server/emailLinks');
+
+  it('pulls the bare, lower-cased address out of a display-name recipient', () => {
+    expect(plainAddress('"Dan" <DMLad@TheMishawaka.com>')).toBe('dmlad@themishawaka.com');
+    expect(plainAddress('  TheColonelCody@gmail.com ')).toBe('thecolonelcody@gmail.com');
+  });
+
+  it('returns null for anything that is not one address', () => {
+    expect(plainAddress('')).toBeNull();
+    expect(plainAddress(null)).toBeNull();
+    expect(plainAddress('not an email')).toBeNull();
+    expect(plainAddress('a@b.com, c@d.com')).toBeNull();
+  });
+
+  it('escapes ILIKE wildcards so an address only matches itself', () => {
+    expect(exactIlike('mint_bar%x@a.com')).toBe('mint\\_bar\\%x@a.com');
+    expect(exactIlike('a\\b@c.com')).toBe('a\\\\b@c.com');
+  });
+});
+
+describe('findAddressTargets', () => {
+  const { findAddressTargets } = jest.requireActual('../../lib/server/emailLinks') as typeof import('../../lib/server/emailLinks');
+  beforeEach(() => jest.spyOn(console, 'error').mockImplementation(() => {}));
+  afterEach(() => jest.restoreAllMocks());
+
+  type Res = { data: unknown; error: { message: string } | null };
+  function listClient(results: Record<string, Res>) {
+    const calls: Array<{ table: string; ops: Array<[string, ...unknown[]]> }> = [];
+    return {
+      calls,
+      from(table: string) {
+        const call = { table, ops: [] as Array<[string, ...unknown[]]> };
+        calls.push(call);
+        const b: any = {};
+        for (const op of ['select', 'eq', 'neq', 'ilike', 'not']) b[op] = (...args: unknown[]) => { call.ops.push([op, ...args]); return b; };
+        b.then = (ok: (v: Res) => unknown, bad?: (e: unknown) => unknown) => Promise.resolve(results[table] ?? { data: [], error: null }).then(ok, bad);
+        return b;
+      },
+    };
+  }
+
+  it("finds the band's live tour targets and venues for the address, scoped by act", async () => {
+    const c = listClient({
+      tour_venues: { data: [{ id: 'tv-1', venue_id: 'v-tour' }], error: null },
+      venues: { data: [{ id: 'v-tour' }, { id: 'v-copy' }], error: null },
+      contacts: { data: [{ venue_id: 'v-contact' }], error: null },
+    });
+    const r = await findAddressTargets(c, 'act-1', 'Mint <MINT@mintbarwyo.com>');
+    expect(r.targetIds).toEqual(['tv-1']);
+    expect(r.venueIds.sort()).toEqual(['v-contact', 'v-copy', 'v-tour']);
+    const tv = c.calls.find(x => x.table === 'tour_venues')!.ops;
+    expect(tv).toContainEqual(['ilike', 'venue.email', 'mint@mintbarwyo.com']);
+    expect(tv).toContainEqual(['eq', 'tour.act_id', 'act-1']);
+    expect(tv).toContainEqual(['neq', 'tour.status', 'cancelled']);
+    expect(c.calls.find(x => x.table === 'venues')!.ops).toContainEqual(['eq', 'act_id', 'act-1']);
+    expect(c.calls.find(x => x.table === 'contacts')!.ops).toContainEqual(['eq', 'act_id', 'act-1']);
+  });
+
+  it('queries nothing for a recipient that is not an address', async () => {
+    const c = listClient({});
+    expect(await findAddressTargets(c, 'act-1', 'nobody')).toEqual({ targetIds: [], venueIds: [] });
+    expect(c.calls).toHaveLength(0);
+  });
+
+  it('returns nothing (logged) when a lookup fails', async () => {
+    const c = listClient({ venues: { data: null, error: { message: 'boom' } } });
+    expect(await findAddressTargets(c, 'act-1', 'a@b.com')).toEqual({ targetIds: [], venueIds: [] });
+    expect(console.error).toHaveBeenCalled();
+  });
+});
