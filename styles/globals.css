@@ -2631,3 +2631,217 @@ a.venues-muted:hover { color: var(--text); }
   color: var(--text-muted); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase;
 }
 .sl-member-note { padding: 0.4rem 0 0.4rem 2.6rem; color: var(--text-muted); font-style: italic; font-weight: 600; }
+
+/* ── Tour one-pager (pages/tours/[id]/one-pager.tsx) ───────────
+   A letter-size sheet that prints and exports the same in every theme, so
+   its palette is pinned to the dark design tokens here (values copied from
+   :root) instead of following the light theme. Everything below uses these
+   scoped tokens. */
+.one-pager-sheet {
+  --op-bg: #16243f;
+  --op-surface: #1d3156;
+  --op-border: #3d5a86;
+  --op-text: #f4f7fb;
+  --op-text-muted: #aebbd4;
+  --op-accent: #e8823a;
+  --op-confirmed: #10b981;
+  --op-gold: #f5c46a;
+  --op-played: #6b7280;
+  page: one-pager;
+  position: relative;
+  width: 8.5in;
+  min-height: 11in;
+  margin: 0 auto;
+  display: flex; flex-direction: column;
+  background: var(--op-bg);
+  color: var(--op-text);
+  font-family: var(--font-body);
+  font-weight: 500;
+  line-height: 1.4;
+  overflow: hidden;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.one-pager-hero {
+  position: relative;
+  min-height: 3.1in;
+  isolation: isolate;
+  background: #1a1430;
+}
+.one-pager-hero-art {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block; z-index: -1;
+}
+.one-pager-hero-text { padding: 0.55in 0.55in 0.4in; max-width: 7.4in; }
+.one-pager-band {
+  font-size: 11pt; font-weight: 800;
+  letter-spacing: 0.32em; text-transform: uppercase;
+  color: var(--op-gold);
+}
+.one-pager-title {
+  margin: 0.08in 0 0.12in;
+  font-family: var(--font-display); font-weight: 400;
+  font-size: 58pt; line-height: 0.9;
+  letter-spacing: 0.01em; text-transform: uppercase;
+  color: var(--op-text);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  overflow-wrap: anywhere;
+}
+.one-pager-sub {
+  font-size: 10pt; font-weight: 800;
+  letter-spacing: 0.24em; text-transform: uppercase;
+  white-space: pre-wrap;
+}
+
+.one-pager-section { padding: 0.18in 0.55in 0.1in; }
+.one-pager-heading {
+  margin-bottom: 0.12in;
+  font-family: var(--font-display); font-weight: 400;
+  font-size: 22pt; line-height: 1; text-transform: uppercase;
+}
+.one-pager-heading span { color: var(--op-accent); }
+
+.one-pager-route { list-style: none; display: flex; flex-direction: column; gap: 0.09in; }
+.one-pager-row {
+  display: grid; grid-template-columns: 0.85in 1fr;
+  align-items: center;
+  border: 1px solid var(--op-border);
+  border-radius: 12px;
+  background: var(--op-surface);
+  padding: 0.1in 0.18in 0.1in 0;
+  break-inside: avoid;
+}
+.one-pager-row--confirmed {
+  border-color: var(--op-confirmed);
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.16), var(--op-surface) 55%);
+}
+.one-pager-row--in_talks, .one-pager-row--on_hold {
+  border-color: var(--op-accent);
+  background: linear-gradient(90deg, rgba(232, 130, 58, 0.14), var(--op-surface) 55%);
+}
+.one-pager-row--open {
+  display: flex; align-items: center; gap: 0.2in;
+  padding: 0.08in 0.2in;
+  background: transparent;
+  border-style: dashed;
+  color: var(--op-text-muted);
+}
+.one-pager-open-dates { font-weight: 800; font-size: 10pt; letter-spacing: 0.06em; text-transform: uppercase; color: var(--op-text); }
+.one-pager-open-label { font-family: var(--font-display); font-size: 14pt; letter-spacing: 0.04em; text-transform: uppercase; }
+
+.one-pager-date {
+  display: flex; flex-direction: column; align-items: center;
+  border-right: 1px solid var(--op-border);
+  line-height: 1.05;
+}
+.one-pager-date-dow, .one-pager-date-mon {
+  font-size: 8pt; font-weight: 800; letter-spacing: 0.28em; text-transform: uppercase;
+  color: var(--op-text-muted);
+}
+.one-pager-date-num { font-family: var(--font-display); font-size: 24pt; color: var(--op-text); }
+.one-pager-row--confirmed .one-pager-date-num { color: var(--op-confirmed); }
+.one-pager-row--in_talks .one-pager-date-num,
+.one-pager-row--on_hold .one-pager-date-num { color: var(--op-accent); }
+
+.one-pager-row-body { padding-left: 0.2in; min-width: 0; }
+.one-pager-row-head { display: flex; align-items: center; justify-content: space-between; gap: 0.15in; }
+.one-pager-venue {
+  font-family: var(--font-display); font-weight: 400;
+  font-size: 19pt; line-height: 1.05; text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.one-pager-meta { font-size: 10pt; color: var(--op-text-muted); }
+.one-pager-facts {
+  list-style: none;
+  display: flex; flex-wrap: wrap; gap: 0.02in 0.22in;
+  margin-top: 0.04in; font-size: 9.5pt;
+}
+.one-pager-facts li::before {
+  content: ''; display: inline-block;
+  width: 6px; height: 6px; margin-right: 6px; border-radius: 50%;
+  background: var(--op-confirmed); vertical-align: middle;
+}
+
+.one-pager-badge {
+  flex-shrink: 0;
+  padding: 0.03in 0.14in;
+  border-radius: 999px;
+  border: 1.5px solid var(--op-gold);
+  font-size: 8pt; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--op-gold);
+  white-space: nowrap;
+}
+.one-pager-badge--confirmed { background: var(--op-confirmed); border-color: var(--op-confirmed); color: var(--op-bg); }
+.one-pager-badge--in_talks, .one-pager-badge--on_hold { background: var(--op-accent); border-color: var(--op-accent); color: var(--op-bg); }
+.one-pager-badge--played { border-color: var(--op-played); color: var(--op-text-muted); }
+
+.one-pager-working { margin-top: 0.12in; font-size: 10pt; color: var(--op-text-muted); }
+.one-pager-working strong { color: var(--op-gold); font-weight: 800; }
+.one-pager-empty { font-size: 11pt; color: var(--op-text-muted); }
+
+.one-pager-plan {
+  list-style: none;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0.07in 0.3in;
+  padding: 0.16in 0.22in;
+  border: 1px solid var(--op-border); border-radius: 12px;
+  background: var(--op-surface);
+  font-size: 10pt;
+}
+.one-pager-plan li { display: flex; gap: 0.1in; overflow-wrap: anywhere; }
+.one-pager-plan li::before {
+  content: ''; flex-shrink: 0;
+  width: 8px; height: 8px; margin-top: 0.06in; border-radius: 2px;
+  background: var(--op-accent);
+}
+
+.one-pager-footer {
+  margin-top: auto;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 0.3in;
+  padding: 0.25in 0.55in 0.4in;
+  font-size: 9pt; color: var(--op-text-muted);
+}
+.one-pager-brand { font-family: var(--font-display); font-size: 15pt; letter-spacing: 0.04em; text-transform: uppercase; color: var(--op-text); }
+
+/* Screen chrome around the sheet */
+.one-pager-page { padding: 1rem 1rem 3rem; }
+.one-pager-toolbar {
+  max-width: 8.5in; margin: 0 auto 1rem;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+}
+.one-pager-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.one-pager-toolbar .btn { min-height: 44px; }
+.one-pager-money-switch {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  min-height: 44px; padding: 0 0.5rem;
+  font-size: 0.8rem; font-weight: 700; color: var(--text);
+  cursor: pointer;
+}
+.one-pager-money-switch input { width: 1.1rem; height: 1.1rem; accent-color: var(--orange); }
+.one-pager-money-switch:focus-within { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: var(--radius-sm); }
+.one-pager-money-warning {
+  flex-basis: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--orange); border-radius: var(--radius-sm);
+  background: var(--accent-glow);
+  font-size: 0.8rem; font-weight: 700; color: var(--text);
+}
+.one-pager-notice { flex-basis: 100%; min-height: 1.2em; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+.one-pager-scroll { overflow-x: auto; padding-bottom: 0.5rem; }
+.one-pager-scroll .one-pager-sheet { box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); border-radius: 6px; }
+.one-pager-status {
+  min-height: 60vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
+  font-size: 0.9rem; font-weight: 600; color: var(--text-muted); text-align: center; padding: 2rem;
+}
+
+/* Paper: only the sheet, full bleed, no screen chrome. */
+@page one-pager { size: letter; margin: 0; }
+@media print {
+  body:has(.one-pager-sheet) { background: var(--op-bg, #16243f) !important; }
+  .one-pager-page { padding: 0; }
+  .one-pager-toolbar { display: none !important; }
+  .one-pager-scroll { overflow: visible; padding: 0; }
+  .one-pager-scroll .one-pager-sheet { box-shadow: none; border-radius: 0; }
+}
